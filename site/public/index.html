@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>养殖鱼新污染物健康风险与残留预警</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23176f6a'/%3E%3Cpath d='M12 34c12-16 28-16 40 0-12 16-28 16-40 0Zm31 0 9-9v18l-9-9Z' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='31' r='2.5' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/screen.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="title-line">
+        <h1>养殖鱼新污染物健康风险与残留预警</h1>
+        <span class="pfas-badge">13 种污染物 · 20 类养殖鱼</span>
+      </div>
+      <p class="hero-description">输入养殖水体或可食肌肉实测浓度，评估所选鱼种的膳食暴露，并查看当前摄食情景下的水体预警阈值。</p>
+    </header>
+
+    <div id="input-view" class="layout">
+      <form id="predict-form" class="card">
+        <div class="card-head"><div><h2>暴露与模型输入</h2></div></div>
+        <section class="section section-kind">
+          <h2 class="section-title">污染物种类</h2>
+          <div class="static-grid">
+            <div class="field">
+              <label for="chemical-group">污染物组合</label>
+              <select id="chemical-group"></select>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section-concentration">
+          <h2 class="section-title">水体与肌肉浓度</h2>
+          <div id="chemical-inputs" class="compound-inputs">
+
+            <div class="compound-row" data-group="PFAS" data-id="PFOA">
+              <div class="compound-name" title="全氟辛酸">PFOA<small>全氟辛酸</small></div>
+              <div class="field">
+                <label for="water-PFOA">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-PFOA" aria-label="PFOA 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-PFOA">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-PFOA" aria-label="PFOA 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PFAS" data-id="PFOS">
+              <div class="compound-name" title="全氟辛烷磺酸">PFOS<small>全氟辛烷磺酸</small></div>
+              <div class="field">
+                <label for="water-PFOS">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-PFOS" aria-label="PFOS 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-PFOS">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-PFOS" aria-label="PFOS 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PFAS" data-id="PFNA">
+              <div class="compound-name" title="全氟壬酸">PFNA<small>全氟壬酸</small></div>
+              <div class="field">
+                <label for="water-PFNA">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-PFNA" aria-label="PFNA 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-PFNA">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-PFNA" aria-label="PFNA 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PFAS" data-id="PFHxS">
+              <div class="compound-name" title="全氟己烷磺酸">PFHxS<small>全氟己烷磺酸</small></div>
+              <div class="field">
+                <label for="water-PFHxS">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-PFHxS" aria-label="PFHxS 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-PFHxS">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-PFHxS" aria-label="PFHxS 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PAEs" data-id="DMP">
+              <div class="compound-name" title="邻苯二甲酸二甲酯">DMP<small>邻苯二甲酸二甲酯</small></div>
+              <div class="field">
+                <label for="water-DMP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-DMP" aria-label="DMP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-DMP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-DMP" aria-label="DMP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PAEs" data-id="DEP">
+              <div class="compound-name" title="邻苯二甲酸二乙酯">DEP<small>邻苯二甲酸二乙酯</small></div>
+              <div class="field">
+                <label for="water-DEP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-DEP" aria-label="DEP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-DEP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-DEP" aria-label="DEP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PAEs" data-id="DBP">
+              <div class="compound-name" title="邻苯二甲酸二丁酯">DBP<small>邻苯二甲酸二丁酯</small></div>
+              <div class="field">
+                <label for="water-DBP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-DBP" aria-label="DBP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-DBP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-DBP" aria-label="DBP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="PAEs" data-id="DEHP">
+              <div class="compound-name" title="邻苯二甲酸二（2-乙基己基）酯">DEHP<small>邻苯二甲酸二（2-乙基己基）酯</small></div>
+              <div class="field">
+                <label for="water-DEHP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-DEHP" aria-label="DEHP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-DEHP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-DEHP" aria-label="DEHP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="OPEs" data-id="TCEP">
+              <div class="compound-name" title="磷酸三（2-氯乙基）酯">TCEP<small>磷酸三（2-氯乙基）酯</small></div>
+              <div class="field">
+                <label for="water-TCEP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-TCEP" aria-label="TCEP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-TCEP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-TCEP" aria-label="TCEP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="OPEs" data-id="TPHP">
+              <div class="compound-name" title="磷酸三苯酯">TPHP<small>磷酸三苯酯</small></div>
+              <div class="field">
+                <label for="water-TPHP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-TPHP" aria-label="TPHP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-TPHP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-TPHP" aria-label="TPHP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="OPEs" data-id="TNBP">
+              <div class="compound-name" title="磷酸三正丁酯">TNBP<small>磷酸三正丁酯</small></div>
+              <div class="field">
+                <label for="water-TNBP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-TNBP" aria-label="TNBP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-TNBP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-TNBP" aria-label="TNBP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="双酚" data-id="BPA">
+              <div class="compound-name" title="双酚A">BPA<small>双酚A</small></div>
+              <div class="field">
+                <label for="water-BPA">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-BPA" aria-label="BPA 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-BPA">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-BPA" aria-label="BPA 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+            <div class="compound-row" data-group="烷基酚" data-id="NP">
+              <div class="compound-name" title="壬基酚">NP<small>壬基酚</small></div>
+              <div class="field">
+                <label for="water-NP">水体浓度 <span class="unit">ng/L</span></label>
+                <input id="water-NP" aria-label="NP 水体浓度（ng/L）" type="number" min="0" step="any" placeholder="输入水体浓度">
+              </div>
+              <div class="field">
+                <label for="measured-NP">实测肌肉 <span class="unit">ng/g 湿重</span></label>
+                <input id="measured-NP" aria-label="NP 实测肌肉浓度（ng/g 湿重）" type="number" min="0" step="any" placeholder="实测值优先">
+              </div>
+            </div>
+
+          </div>
+          <p class="input-note">可只填一种物质。留空表示缺少测值，零表示浓度为零。仅提交当前组合内填写的物质，跨组评估请选择“全部污染物”。</p>
+        </section>
+
+        <section class="section section-product">
+          <h2 class="section-title">水产品参数</h2>
+          <div class="grid">
+            <div class="field">
+              <label for="fish">养殖鱼种</label>
+              <select id="fish" required>
+                <option value="">请选择鱼种</option>
+
+                <optgroup label="原研究12类">
+                  <option value="草鱼">草鱼</option><option value="鲢">鲢</option><option value="鳙">鳙</option><option value="鲤">鲤</option><option value="鲫类">鲫类</option><option value="尼罗罗非鱼">尼罗罗非鱼</option><option value="大口黑鲈">大口黑鲈</option><option value="青鱼">青鱼</option><option value="团头鲂">团头鲂</option><option value="黄颡鱼">黄颡鱼</option><option value="乌鳢">乌鳢</option><option value="鳜">鳜</option>
+                </optgroup>
+
+                <optgroup label="新增养殖鱼">
+                  <option value="斑点叉尾鮰">斑点叉尾鮰</option><option value="黄鳝">黄鳝</option><option value="鲶">鲶</option><option value="鳗鲡">鳗鲡</option><option value="泥鳅">泥鳅</option><option value="长吻鮠">长吻鮠</option><option value="虹鳟">虹鳟</option><option value="短盖巨脂鲤">短盖巨脂鲤</option>
+                </optgroup>
+
+              </select>
+            </div>
+            <div class="field">
+              <label>实测样品基质</label>
+              <div class="static-field">可食肌肉（湿重）</div>
+            </div>
+
+            <div class="field">
+              <label for="param-length_cm">鱼体长度 <span class="unit">cm</span></label>
+              <input type="number" id="param-length_cm" step="any" min="0" max="1000" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-weight_g">鱼体重量 <span class="unit">g</span></label>
+              <input type="number" id="param-weight_g" step="any" min="0" max="2000000" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-moisture_pct">鱼体含水率 <span class="unit">%</span></label>
+              <input type="number" id="param-moisture_pct" step="any" min="0" max="100" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-lipid_pct">脂质含量 <span class="unit">%</span></label>
+              <input type="number" id="param-lipid_pct" step="any" min="0" max="100" placeholder="可选，记录样品组成">
+            </div>
+
+            <div class="field">
+              <label for="param-protein_pct">蛋白质含量 <span class="unit">%</span></label>
+              <input type="number" id="param-protein_pct" step="any" min="0" max="100" placeholder="可选，记录样品组成">
+            </div>
+
+          </div>
+          <p id="fish-note" class="input-note" aria-live="polite"></p>
+        </section>
+
+        <section class="section section-environment">
+          <h2 class="section-title">环境参数</h2>
+          <div class="grid">
+
+            <div class="field">
+              <label for="param-temperature_C">水温 <span class="unit">℃</span></label>
+              <input type="number" id="param-temperature_C" step="any" min="-5" max="60" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-pH">酸碱度 <span class="unit"></span></label>
+              <input type="number" id="param-pH" step="any" min="0" max="14" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-DO_mg_L">溶解氧 <span class="unit">mg/L</span></label>
+              <input type="number" id="param-DO_mg_L" step="any" min="0" max="80" placeholder="可选，录入实测值">
+            </div>
+
+            <div class="field">
+              <label for="param-salinity_ppt">盐度 <span class="unit">‰</span></label>
+              <input type="number" id="param-salinity_ppt" step="any" min="0" max="70" placeholder="可选，录入实测值">
+            </div>
+
+          </div>
+          <p class="input-note">有同批次观测时可补充环境和鱼体参数。留空时沿用所选鱼种和物质的归档模型输入及缺失值处理规则。</p>
+        </section>
+
+        <section class="section section-exposure">
+          <h2 class="section-title">人群暴露与风险阈值</h2>
+          <div class="grid">
+            <div class="field">
+              <label for="body-weight">体重 <span class="unit">kg</span></label>
+              <input id="body-weight" type="number" step="any" min="0" value="60.0" required>
+            </div>
+            <div class="field">
+              <label for="intake">该鱼种每日摄入量 <span class="unit">g/日</span></label>
+              <input id="intake" type="number" step="any" min="0" value="27.85" required>
+            </div>
+          </div>
+          <p class="input-note">摄食量按当前所选的一种鱼计算，可替换为目标人群的摄食量与体重。</p>
+          <div id="reference-inputs" class="grid reference-grid"></div>
+          <p id="reference-note" class="input-note"></p>
+          <div id="residue-inputs" hidden>
+            <div class="grid reference-grid">
+              <div class="field">
+                <label>PFAS 肌肉残留限量类别（按鱼种匹配）</label>
+                <div id="residue-category" class="static-field">请选择鱼种</div>
+              </div>
+            </div>
+            <p id="residue-category-note" class="input-note"></p>
+            <div id="residue-limits" class="residue-input-grid"></div>
+          </div>
+        </section>
+
+        <div id="form-error" class="error-box" role="alert"></div>
+        <div class="action-row">
+          <fieldset class="result-options">
+            <legend>选择显示的结果</legend>
+            <label><input id="show-warning" type="checkbox" checked> 风险预警</label>
+            <label><input id="show-prediction" type="checkbox" checked> 风险预测</label>
+          </fieldset>
+          <button id="reset-button" type="button" class="secondary-button">清除输入</button>
+          <button id="submit-button" class="primary-button" type="submit">开始预测</button>
+        </div>
+      </form>
+
+      <details class="card method-card">
+        <summary><span>方法、模型证据与适用范围</span><small>展开查看计算公式、训练覆盖和参考值来源</small></summary>
+        <div class="method-content">
+          <section class="section">
+            <h2 class="section-title">核心计算</h2>
+            <div class="formula">
+              鱼体湿重浓度（ng/g）= 水体浓度（ng/L）× BAF（L/kg）÷ 1000<br>
+              每日摄入量（EDI）= 评价所用浓度 × 每日食鱼量 ÷ 体重<br>
+              危害商（HQ）= 对应评价对象的摄入量 ÷ 同时间尺度参考值
+            </div>
+            <p class="input-note">风险计算优先采用实测肌肉浓度。使用模型鱼体湿重浓度进行膳食筛查时，假设其能代表可食肌肉。水体阈值对应本次鱼种、摄食参数和组分比例。</p>
+          </section>
+          <section class="section">
+            <h2 class="section-title">模型与参考依据</h2>
+            <p class="method-copy">随机森林依据现场鱼水配对记录预测 log₁₀ BAF。原研究分别按留出研究和随机五折验证整体性能，结果页报告当前养殖鱼种和物质的适用范围。</p>
+            <ul id="reference-sources" class="source-list"></ul>
+          </section>
+        </div>
+      </details>
+    </div>
+
+    <section id="result-view" class="card result-card" hidden aria-labelledby="result-title">
+      <div class="card-head">
+        <div><h2 id="result-title" tabindex="-1">养殖鱼风险分析结果</h2><p id="result-context"></p></div>
+        <div class="result-actions">
+          <button id="edit-button" class="secondary-button" type="button">返回修改</button>
+          <button id="download-button" class="secondary-button" type="button">导出结果 CSV</button>
+        </div>
+      </div>
+      <div id="export-error" class="error-box" role="alert"></div>
+      <div id="model-scope" class="warning-panel" hidden>
+        <h3>模型外推提示</h3><ul id="scope-list"></ul>
+      </div>
+      <section id="warning-block" class="risk-block">
+        <header class="risk-block-heading"><h2>风险预警</h2><p>当前水体浓度、模型估计占比与情景预警阈值</p></header>
+        <div id="water-warning"></div>
+      </section>
+      <section id="prediction-block" class="risk-block">
+        <header class="risk-block-heading"><h2 id="prediction-heading">风险预测</h2><p>肌肉浓度、膳食暴露与适用的残留限量筛查</p></header>
+        <section id="muscle-results">
+          <h3>鱼体浓度与每日摄入量</h3><div id="concentration-output"></div>
+          <h3>膳食健康风险</h3><div id="assessment-output"></div>
+        </section>
+        <section id="residue-results" hidden><h3>PFAS 可食肌肉残留筛查</h3><div id="residue-output"></div></section>
+        <details class="result-details">
+          <summary>模型和训练覆盖详情</summary>
+          <div id="coverage-output"></div>
+        </details>
+      </section>
+      <div id="result-notes" class="warning-panel" hidden><h3>解释与复核提示</h3><ul id="message-list"></ul></div>
+    </section>
+    <p class="footer">养殖鱼新污染物风险科研筛查系统 · 预测为鱼体湿重浓度，实测为可食肌肉湿重浓度</p>
+  </main>
+  <script id="site-catalog" type="application/json">{"chemicals": [{"group": "PFAS", "id": "PFOA", "name": "全氟辛酸"}, {"group": "PFAS", "id": "PFOS", "name": "全氟辛烷磺酸"}, {"group": "PFAS", "id": "PFNA", "name": "全氟壬酸"}, {"group": "PFAS", "id": "PFHxS", "name": "全氟己烷磺酸"}, {"group": "PAEs", "id": "DMP", "name": "邻苯二甲酸二甲酯"}, {"group": "PAEs", "id": "DEP", "name": "邻苯二甲酸二乙酯"}, {"group": "PAEs", "id": "DBP", "name": "邻苯二甲酸二丁酯"}, {"group": "PAEs", "id": "DEHP", "name": "邻苯二甲酸二（2-乙基己基）酯"}, {"group": "OPEs", "id": "TCEP", "name": "磷酸三（2-氯乙基）酯"}, {"group": "OPEs", "id": "TPHP", "name": "磷酸三苯酯"}, {"group": "OPEs", "id": "TNBP", "name": "磷酸三正丁酯"}, {"group": "双酚", "id": "BPA", "name": "双酚A"}, {"group": "烷基酚", "id": "NP", "name": "壬基酚"}], "defaults": {"body_weight_kg": 60.0, "intake_g_day": 27.85}, "fish": ["草鱼", "鲢", "鳙", "鲤", "鲫类", "尼罗罗非鱼", "大口黑鲈", "青鱼", "团头鲂", "黄颡鱼", "乌鳢", "鳜", "斑点叉尾鮰", "黄鳝", "鲶", "鳗鲡", "泥鳅", "长吻鮠", "虹鳟", "短盖巨脂鲤"], "fish_details": [{"cohort": "原研究12类", "fao_scientific_name": "Ctenopharyngodon idella", "fish": "草鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Hypophthalmichthys molitrix", "fish": "鲢", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Hypophthalmichthys nobilis", "fish": "鳙", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Cyprinus carpio", "fish": "鲤", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Carassius spp", "fish": "鲫类", "scope_note": "FAO 按鲫属统计，采用鲫（Carassius auratus）的模型参数。"}, {"cohort": "原研究12类", "fao_scientific_name": "Oreochromis niloticus", "fish": "尼罗罗非鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Micropterus salmoides", "fish": "大口黑鲈", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Mylopharyngodon piceus", "fish": "青鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Megalobrama amblycephala", "fish": "团头鲂", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Tachysurus sinensis", "fish": "黄颡鱼", "scope_note": "FAO 统计学名为 Tachysurus sinensis，性状按原研究采用 Tachysurus fulvidraco 代理。"}, {"cohort": "原研究12类", "fao_scientific_name": "Channa argus", "fish": "乌鳢", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Siniperca chuatsi", "fish": "鳜", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Ictalurus punctatus", "fish": "斑点叉尾鮰", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Monopterus albus", "fish": "黄鳝", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Silurus asotus", "fish": "鲶", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Anguilla japonica", "fish": "鳗鲡", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Misgurnus anguillicaudatus", "fish": "泥鳅", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Tachysurus dumerili", "fish": "长吻鮠", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Oncorhynchus mykiss", "fish": "虹鳟", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Piaractus brachypomus", "fish": "短盖巨脂鲤", "scope_note": ""}], "optional_inputs": [{"active": true, "id": "temperature_C", "label": "水温", "max": 60, "min": -5, "section": "environment", "unit": "℃"}, {"active": true, "id": "pH", "label": "酸碱度", "max": 14, "min": 0, "section": "environment", "unit": ""}, {"active": true, "id": "DO_mg_L", "label": "溶解氧", "max": 80, "min": 0, "section": "environment", "unit": "mg/L"}, {"active": true, "id": "salinity_ppt", "label": "盐度", "max": 70, "min": 0, "section": "environment", "unit": "‰"}, {"active": true, "id": "length_cm", "label": "鱼体长度", "max": 1000, "min": 0, "section": "traits", "unit": "cm"}, {"active": true, "id": "weight_g", "label": "鱼体重量", "max": 2000000, "min": 0, "section": "traits", "unit": "g"}, {"active": true, "id": "moisture_pct", "label": "鱼体含水率", "max": 100, "min": 0, "section": "traits", "unit": "%"}, {"active": false, "id": "lipid_pct", "label": "脂质含量", "max": 100, "min": 0, "section": "traits", "unit": "%"}, {"active": false, "id": "protein_pct", "label": "蛋白质含量", "max": 100, "min": 0, "section": "traits", "unit": "%"}], "references": {"BPA": {"label": "双酚 A（BPA）", "members": ["BPA"], "scope": "项目主分析，按全膳食参考值进行鱼类摄食情景筛查。", "source": "EFSA，2023 年 TDI", "unit": "ng/kg 体重/天", "url": "https://www.efsa.europa.eu/en/plain-language-summary/re-evaluation-risks-public-health-related-presence-bisphenol-bpa-foodstuffs", "value": 0.2}, "DBP_DEHP": {"label": "DBP 和 DEHP（DEHP 当量）", "members": ["DBP", "DEHP"], "scope": "组内仅纳入本项目的 DBP、DEHP，按 5 × DBP + DEHP 合并。", "source": "EFSA，2019 年暂定组 TDI", "unit": "ng DEHP 当量/kg 体重/天", "url": "https://www.efsa.europa.eu/en/efsajournal/pub/5838", "value": 50000}, "NP": {"label": "壬基酚（NP，补充情景）", "members": ["NP"], "scope": "沿用项目中技术品支链混合物情景，仅作补充筛查。", "source": "丹麦环境保护署，Environmental Project 512", "unit": "ng/kg 体重/天", "url": "https://www2.mst.dk/udgiv/Publications/1999/87-7909-566-6/html/helepubl_eng.htm", "value": 5000}, "PFAS4": {"label": "四种 PFAS 合计", "members": ["PFOA", "PFOS", "PFNA", "PFHxS"], "scope": "四种 PFAS 的摄入量之和；周摄入量与周参考值比较。", "source": "EFSA，2020 年组 TWI", "unit": "ng/kg 体重/周", "url": "https://www.efsa.europa.eu/en/topics/per-and-polyfluoroalkyl-substances-pfas", "value": 4.4}, "TCEP": {"label": "TCEP", "members": ["TCEP"], "scope": "项目采用的慢性口服筛查值。", "source": "美国 EPA，2009 年 PPRTV", "unit": "ng/kg 体重/天", "url": "https://assessments.epa.gov/risk/document/%26deid%3D339081", "value": 7000}, "TNBP": {"label": "TNBP", "members": ["TNBP"], "scope": "项目采用的慢性口服筛查值。", "source": "美国 EPA，2010 年 PPRTV", "unit": "ng/kg 体重/天", "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1012D34.TXT", "value": 10000}, "TPHP": {"label": "TPHP", "members": ["TPHP"], "scope": "沿用研究的场地修复口服筛查参考值。", "source": "密歇根州场地修复筛查，表 4 口服 RfD", "unit": "ng/kg 体重/天", "url": "https://gsaindexed.apps.lara.state.mi.us/ORR/1232_2013-056EQ_AdminCode.pdf#page=161", "value": 160000}}, "residue_config": {"categories": {"general": {"label": "一般鱼类肌肉（4.2.2.1.1）", "limits": {"PFHxS": 0.2, "PFNA": 0.5, "PFOA": 0.2, "PFOS": 2, "SUM": 2}}, "listed_b": {"label": "列名鱼类肌肉（4.2.2.1.2）", "limits": {"PFHxS": 0.2, "PFNA": 2.5, "PFOA": 1, "PFOS": 7, "SUM": 8}}, "listed_c": {"label": "列名鱼类肌肉（4.2.2.1.3）", "limits": {"PFHxS": 1.5, "PFNA": 8, "PFOA": 8, "PFOS": 35, "SUM": 45}}}, "fish_categories": {"乌鳢": "general", "团头鲂": "general", "大口黑鲈": "general", "尼罗罗非鱼": "general", "斑点叉尾鮰": "general", "泥鳅": "general", "短盖巨脂鲤": "general", "草鱼": "general", "虹鳟": "general", "长吻鮠": "general", "青鱼": "general", "鲢": "general", "鲤": "general", "鲫类": "general", "鲶": "listed_b", "鳗鲡": "listed_c", "鳙": "general", "鳜": "general", "黄颡鱼": "general", "黄鳝": "general"}, "fish_notes": {"团头鲂": "团头鲂属 Megalobrama，适用一般类。", "虹鳟": "本网站选项为养殖虹鳟。第 2 类中鳟鱼的列名限于野生。", "鲶": "鲶属 Silurus，适用第 2 类。", "鳗鲡": "鳗鲡属 Anguilla，适用第 3 类。", "黄鳝": "黄鳝属 Monopterus，适用一般类。"}, "reference_version": "项目固定参照 2025-10-08 合并文本", "scope": "本网站按养殖鱼、普通食品用途的可食肌肉湿重进行情景筛查。实测肌肉和模型估计分别标记。", "source_title": "欧盟 (EU) 2023/915 附录 I 第 4.2.2.1 节", "source_url": "https://eur-lex.europa.eu/eli/reg/2023/915/2025-10-08/eng"}}</script>
+  <script src="/static/screen.js" defer></script>
+</body>
+</html>

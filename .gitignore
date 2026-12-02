@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.wrangler/
+node_modules/
+.env
+.env.*
+.dev.vars*
+site/assets/
+**/data/
+*.csv
+*.xlsx
+*.joblib
+*.bin
+*.npz
+!model/predictor.npz

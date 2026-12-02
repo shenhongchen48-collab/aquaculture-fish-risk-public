@@ -1,0 +1,58 @@
+{
+  "fish": [
+    "草鱼",
+    "鲢",
+    "鳙",
+    "鲤",
+    "鲫类",
+    "尼罗罗非鱼",
+    "大口黑鲈",
+    "青鱼",
+    "团头鲂",
+    "黄颡鱼",
+    "乌鳢",
+    "鳜",
+    "斑点叉尾鮰",
+    "黄鳝",
+    "鲶",
+    "鳗鲡",
+    "泥鳅",
+    "长吻鮠",
+    "虹鳟",
+    "短盖巨脂鲤"
+  ],
+  "chemicals": [
+    "PFOA",
+    "PFOS",
+    "PFNA",
+    "PFHxS",
+    "DMP",
+    "DEP",
+    "DBP",
+    "DEHP",
+    "TCEP",
+    "TPHP",
+    "TNBP",
+    "BPA",
+    "NP"
+  ],
+  "features": [
+    "log_water",
+    "temperature_C",
+    "pH",
+    "DO_mg_L",
+    "salinity_ppt",
+    "length_cm",
+    "weight_g",
+    "moisture_pct"
+  ],
+  "defaults": {
+    "temperature_C": 16.200000762939453,
+    "pH": 6.730000019073486,
+    "DO_mg_L": 8.899999618530273,
+    "salinity_ppt": 2.2899999618530273,
+    "length_cm": 19.0,
+    "weight_g": 122.0,
+    "moisture_pct": 75.0
+  }
+}
