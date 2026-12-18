@@ -28,6 +28,15 @@ function formatNumber(value) {
   return value.toLocaleString("zh-CN", { maximumSignificantDigits: 5, useGrouping: false });
 }
 
+function formatHQ(value) {
+  const text = formatNumber(value);
+  // Keep a rounded display on the same side of each cutoff as the screening result.
+  if ((text === "0.1" || text === "1") && value !== Number(text)) {
+    return (value > Number(text) ? ">" : "<") + text;
+  }
+  return text;
+}
+
 function formatPercent(ratio) {
   if (!Number.isFinite(ratio)) return "—";
   const percent = ratio * 100;
@@ -59,7 +68,9 @@ function buildTable(container, headers, records, emptyMessage) {
     const row = body.insertRow();
     for (const value of values) {
       const cell = row.insertCell();
-      if (container.id === "water-warning") cell.dataset.label = headers[cell.cellIndex];
+      if (["water-warning", "concentration-output", "assessment-output"].includes(container.id)) {
+        cell.dataset.label = headers[cell.cellIndex];
+      }
       if (value instanceof Node) cell.append(value);
       else cell.textContent = value ?? "—";
     }
@@ -389,12 +400,12 @@ function renderResults(raw, payload) {
   byId("scope-list").replaceChildren(...notes.map(note => node("li", note)));
   byId("model-scope").hidden = !notes.length;
   const basis = [];
-  if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项显示预测摄入量占健康参考值的比例");
-  if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项显示预测肌肉浓度占残留限量的比例");
-  byId("warning-basis").textContent = basis.length ? basis.join("，") + "。" : "";
+  if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项比较预测摄入量与健康参考值");
+  if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项比较预测肌肉浓度与残留限量");
+  byId("warning-basis").textContent = basis.length ? basis.join("，") + "。100% 表示达到相应参考值。" : "";
   byId("warning-basis").hidden = !basis.length;
   buildTable(byId("water-warning"),
-    ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "占参考值的比例", "预警状态"],
+    ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "预测值 ÷ 参考值", "预警状态"],
     waterWarnings.map(row => [
       row.kind === "residue" ? row.label : row.label + " · 膳食",
       formatNumber(row.water_total), formatNumber(row.threshold_01), formatNumber(row.threshold_1),
@@ -411,22 +422,25 @@ function renderResults(raw, payload) {
   byId("warning-footnote").hidden = !hints.length;
 
   buildTable(byId("concentration-output"),
-    ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI［ng/(kg 体重·日)］"],
+    ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI\n［ng/(kg 体重·日)］"],
     result.rows.map(row => [row.id, formatNumber(row.water), formatNumber(row.predicted), formatNumber(row.measured), formatNumber(row.used),
       node("span", row.source, "tag " + (row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
     "暂无可报告的浓度。");
   buildTable(byId("assessment-output"),
-    ["评价对象", "每日摄入量¹", "参考值及单位", "HQ", "筛查结果", "说明"],
+    ["评价对象", "EDI\n［ng/(kg 体重·日)］", "健康参考值及单位", "HQ", "筛查结果", "说明"],
     result.assessments.map(row => [row.label, formatNumber(row.edi),
       formatNumber(row.reference) + " " + row.unit + (row.source ? "（" + row.source + "）" : ""),
-      formatNumber(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
+      formatHQ(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
     "所选参考标准未覆盖已填写的物质。");
-  if (result.assessments.length) {
-    const units = ["¹ 摄入量以 ng/(kg 体重·日) 表示。"];
-    if (result.assessments.some(row => row.id === "PFAS4")) units.push("四种 PFAS 合计按周换算。");
-    if (result.assessments.some(row => row.id === "DBP_DEHP")) units.push("组合摄入量按 DEHP 当量计。");
-    byId("assessment-output").append(node("p", units.join(""), "result-note"));
+  byId("hq-guide").hidden = !result.assessments.length;
+  const explanations = [];
+  if (result.assessments.some(row => row.id === "PFAS4")) {
+    explanations.push("四种 PFAS 合计按周评价，先将合计 EDI 乘以 7，再除以每周健康参考值。");
   }
+  if (result.assessments.some(row => row.id === "DBP_DEHP")) {
+    explanations.push("组合 EDI 按 DEHP 当量计算。");
+  }
+  byId("hq-basis").textContent = explanations.join("");
 
   byId("residue-results").hidden = !result.residue.length;
   byId("residue-output").replaceChildren();

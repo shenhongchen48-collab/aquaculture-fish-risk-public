@@ -1149,3 +1149,59 @@
 @media (max-width: 520px) {
   #warning-lines, #warning-footnote { margin-left: 12px; margin-right: 12px; }
 }
+
+/* Dietary exposure and interpretation of the hazard quotient. */
+#muscle-results .result-note { font-size: 12px; line-height: 1.7; }
+#muscle-results .result-note strong { color: #31495e; }
+#edi-guide { margin-bottom: 20px; }
+#edi-guide span, #hq-basis { display: inline-block; }
+#assessment-output td:nth-child(4), #concentration-output td:last-child {
+  color: #18585a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#assessment-output th:nth-child(4),
+#concentration-output :is(th, td):first-child { white-space: nowrap; }
+#assessment-output th:nth-child(2), #concentration-output th:last-child { white-space: pre; }
+#assessment-output :is(th, td):first-child { min-width: 114px; }
+.hq-interpretation {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hq-interpretation > div { border-left: 3px solid #32907b; padding-left: 12px; }
+.hq-interpretation > div:nth-child(2) { border-color: #cf832d; }
+.hq-interpretation > div:last-child { border-color: #ba5650; }
+.hq-interpretation dt { font-size: 13px; font-weight: 700; color: #31495e; }
+.hq-interpretation dd { margin: 3px 0 0; color: #53697c; }
+@media (max-width: 799px) {
+  .hq-interpretation { grid-template-columns: 1fr; gap: 10px; }
+  #muscle-results table, #muscle-results tbody { display: block; min-width: 0; }
+  #muscle-results thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #muscle-results tbody { border: 1px solid var(--line); border-radius: 9px; }
+  #muscle-results tbody tr { display: grid; padding: 10px; gap: 6px; }
+  #muscle-results tr + tr { border-top: 1px solid var(--line); }
+  #muscle-results tbody td {
+    display: grid;
+    grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1.5;
+  }
+  #muscle-results tbody td:first-child { display: block; font-size: 13px; }
+  #muscle-results tbody td:not(:first-child)::before {
+    content: attr(data-label);
+    color: #536970;
+    font-weight: 400;
+    white-space: normal;
+  }
+  #muscle-results tbody td .tag { justify-self: start; white-space: normal; }
+  #muscle-results tbody td:is(:last-child, :nth-child(4)) { white-space: normal; }
+}
