@@ -5,9 +5,8 @@ const byId = id => document.getElementById(id);
 const form = byId("predict-form");
 const groupSelect = byId("chemical-group");
 const fishSelect = byId("fish");
-const compositionExamples = { lipid_pct: 4, protein_pct: 18 };
-const traitPresets = { ...catalog.trait_defaults, ...compositionExamples };
-const autofilledTraits = new Set();
+const inputOptions = JSON.parse(byId("input-options").textContent);
+const residueSelect = byId("residue-standard");
 const residueConfig = catalog.residue_config;
 const residueKeys = [...(catalog.references.PFAS4?.members || []), "SUM"];
 const referenceFields = new Map();
@@ -80,7 +79,50 @@ function positiveField(key, text, unit) {
 }
 
 function visibleChemicals() {
-  return catalog.chemicals.filter(chem => groupSelect.value === "all" || chem.group === groupSelect.value);
+  return catalog.chemicals.filter(chem => chem.group === groupSelect.value);
+}
+
+function addStandards(select, standards) {
+  standards.forEach((standard, index) => select.add(new Option(standard.name, String(index))));
+  select.add(new Option("自定义", "custom"));
+}
+
+function addReference(id, ref) {
+  const choices = [
+    { name: ref.source, value: ref.value, url: ref.url, scope: ref.scope },
+    ...(inputOptions.healthAlternatives[id] || []),
+  ];
+  const row = node("div", null, "reference-row");
+  const selector = node("div", null, "field");
+  const label = node("label", ref.label + " · 参考标准");
+  const select = node("select");
+  select.id = "standard-" + id;
+  label.htmlFor = select.id;
+  addStandards(select, choices);
+  selector.append(label, select);
+  const {container, input} = positiveField("ref-" + id, "参考值", ref.unit);
+  input.setAttribute("aria-label", ref.label + "参考值（" + ref.unit + "）");
+  const note = node("p", null, "input-note");
+  note.setAttribute("aria-live", "polite");
+  row.append(selector, container, note);
+  byId("reference-inputs").append(row);
+  function refresh() {
+    const choice = choices[select.value];
+    input.readOnly = Boolean(choice);
+    if (choice) {
+      input.value = String(choice.value);
+      note.replaceChildren(sourceLink("参考依据", choice.url), "　" + choice.scope);
+    } else {
+      note.textContent = "请按所示单位填写大于零的参考值。";
+    }
+  }
+  select.addEventListener("change", refresh);
+  referenceFields.set(id, {container: row, select, input, refresh});
+  for (const choice of choices) {
+    const li = node("li");
+    li.append(sourceLink(ref.label + " · " + choice.name, choice.url));
+    byId("reference-sources").append(li);
+  }
 }
 
 function setupForm() {
@@ -89,47 +131,34 @@ function setupForm() {
     const label = groupNames[group] || group;
     groupSelect.add(new Option(label + "（" + members.join("、") + "）", group));
   }
-  groupSelect.add(new Option("全部污染物（跨组录入）", "all"));
-  const list = byId("reference-sources");
-  for (const [id, ref] of Object.entries(catalog.references)) {
-    const field = positiveField("ref-" + id, ref.label + "参考值", ref.unit);
-    field.input.defaultValue = String(ref.value);
-    field.input.placeholder = "默认 " + ref.value;
-    field.container.append(node("div", ref.source, "reference-note"));
-    byId("reference-inputs").append(field.container);
-    referenceFields.set(id, field);
+  for (const [id, ref] of Object.entries(catalog.references)) addReference(id, ref);
+  addStandards(residueSelect, inputOptions.residueStandards);
+  for (const standard of inputOptions.residueStandards) {
     const li = node("li");
-    li.append(sourceLink(ref.label + " · " + ref.source, ref.url));
-    if (ref.scope) li.append(document.createTextNode("　" + ref.scope));
-    list.append(li);
+    li.append(sourceLink(standard.source, standard.url));
+    byId("reference-sources").append(li);
   }
-  const regulation = node("li");
-  regulation.append(sourceLink(residueConfig.source_title, residueConfig.source_url));
-  regulation.append(document.createTextNode("　" + residueConfig.reference_version));
-  list.append(regulation);
-
   for (const key of residueKeys) {
-    const field = positiveField("residue-" + key, (key === "SUM" ? "PFAS4 总和" : key) + "限量", "μg/kg 湿重");
+    const field = positiveField("residue-" + key, key === "SUM" ? "四项合计" : key, "μg/kg");
     byId("residue-limits").append(field.container);
     residueFields.set(key, field);
   }
-  for (const id of Object.keys(traitPresets)) {
-    byId("param-" + id).addEventListener("input", () => {
-      autofilledTraits.delete(id);
-      const example = byId("example-" + id);
-      if (example) example.hidden = true;
-    });
+  for (const [id, value] of Object.entries(inputOptions.environmentMedians)) {
+    byId("param-" + id).defaultValue = String(value);
   }
-  fishSelect.addEventListener("change", () => {
-    refreshFish();
-    refreshResidue();
-  });
-  groupSelect.addEventListener("change", () => refreshGroup(false));
-  refreshGroup(true);
-  refreshFish();
+  fishSelect.addEventListener("change", refreshFish);
+  residueSelect.addEventListener("change", refreshResidue);
+  groupSelect.addEventListener("change", refreshGroup);
+  refreshForm();
 }
 
-function refreshGroup(resetLimits) {
+function refreshForm() {
+  for (const field of referenceFields.values()) field.refresh();
+  refreshFish();
+  refreshGroup();
+}
+
+function refreshGroup() {
   const visible = new Set(visibleChemicals().map(chem => chem.id));
   for (const row of document.querySelectorAll(".compound-row")) {
     row.hidden = !visible.has(row.dataset.id);
@@ -138,42 +167,59 @@ function refreshGroup(resetLimits) {
   for (const [id, field] of referenceFields) {
     const active = catalog.references[id].members.some(id => visible.has(id));
     field.container.hidden = !active;
+    field.select.disabled = !active;
     field.input.disabled = !active;
   }
   const isPfas = residueKeys.some(id => visible.has(id));
   byId("residue-inputs").hidden = !isPfas;
-  for (const field of residueFields.values()) field.input.disabled = !isPfas;
+  residueSelect.disabled = !isPfas;
+  for (const field of residueFields.values()) field.input.disabled = !isPfas || !fishSelect.value;
   byId("reference-note").textContent = visible.has("DMP") || visible.has("DEP")
     ? "本项目对 DMP 和 DEP 报告浓度及摄入量。DBP 与 DEHP 按 DEHP 当量合并筛查。"
     : isPfas ? "PFAS4 组参考值按周给出，四项摄入量齐全时计算组危害商。" : "";
-  if (resetLimits) refreshResidue();
 }
 
 function refreshFish() {
-  const selected = Boolean(fishSelect.value);
-  byId("fish-note").hidden = !selected;
-  autofilledTraits.clear();
-  for (const [id, value] of Object.entries(traitPresets)) {
-    byId("param-" + id).value = selected ? String(value) : "";
-    if (selected) autofilledTraits.add(id);
-    const example = byId("example-" + id);
-    if (example) example.hidden = !selected;
+  const example = inputOptions.fishExamples[fishSelect.value];
+  const note = byId("fish-note");
+  note.hidden = !example;
+  note.replaceChildren();
+  for (const item of catalog.optional_inputs) {
+    if (item.section !== "traits") continue;
+    const value = example ? example[item.id] ?? catalog.trait_defaults[item.id] : null;
+    byId("param-" + item.id).value = value ?? "";
   }
+  if (example) {
+    note.append(example.lengthWeight ? "体重示例参考" : "规格示例取自", sourceLink(example.source, example.url), "。");
+    if (example.totalLength) note.append("鱼体长度为全长。");
+    if (example.lengthWeight) {
+      const lw = example.lengthWeight;
+      const link = sourceLink("FishBase 体长与体重关系", "https://www.fishbase.se/manual/English/fishbasethe_length_weight_table.htm");
+      link.title = "FishBase 26.06 · POPLW " + lw.record + " · Ref. " + lw.ref + " · W (g) = " + lw.a + " × L (cm)^" + lw.b;
+      note.append("全长按", link, "估算。", example.proxy || "");
+    }
+    note.append("含水率采用模型中位数，以上参数可改填实测值。");
+  }
+  refreshResidue();
 }
 
 function refreshResidue() {
-  const id = residueConfig.fish_categories[fishSelect.value];
-  const category = residueConfig.categories[id];
-  byId("residue-category").textContent = category?.label || (fishSelect.value ? "尚无对应类别" : "请选择鱼种");
-  const note = category
-    ? [residueConfig.fish_notes?.[fishSelect.value], residueConfig.reference_version, "可在下方修改单项或总和限量。"].filter(Boolean).join("　")
-    : fishSelect.value ? "该鱼种暂无自动匹配的法规类别。" : "选择鱼种后载入该类别的默认残留限量。";
-  byId("residue-category-note").textContent = note;
+  const category = residueConfig.categories[residueConfig.fish_categories[fishSelect.value]];
+  const standard = inputOptions.residueStandards[residueSelect.value];
+  const note = byId("residue-category-note");
+  residueConfig.reference_version = standard?.source || "自定义肌肉残留限量";
+  note.replaceChildren();
+  if (standard) {
+    note.append(sourceLink(standard.source, standard.url), "。所列法规对本站养殖鱼的限量相同，均按可食肌肉湿重计。");
+  } else {
+    note.append("按可食肌肉湿重填写限量。各项以所选鱼种的欧盟限量为初始值，可分别修改。");
+  }
+  if (!category) note.append("请选择鱼种后查看限量。");
   for (const [key, field] of residueFields) {
-    const limit = category?.limits?.[key];
-    field.input.defaultValue = limit === undefined ? "" : String(limit);
-    field.input.value = field.input.defaultValue;
-    field.input.placeholder = "可填自定义限量";
+    field.input.value = category?.limits[key] ?? "";
+    field.input.placeholder = "请先选择鱼种";
+    field.input.disabled = !category || residueSelect.disabled;
+    field.input.readOnly = Boolean(standard);
   }
 }
 
@@ -190,7 +236,7 @@ function readNumber(input, label, positive = false) {
 
 function buildPayload() {
   if (!byId("show-warning").checked && !byId("show-prediction").checked) {
-    throw new Error("请选择风险预警或风险预测，至少显示一项。");
+    throw new Error("请选择风险预警或风险评估，至少选择一项。");
   }
   const data = {
     fish: fishSelect.value, water: {}, measured: {}, environment: {}, traits: {},
@@ -208,20 +254,23 @@ function buildPayload() {
   if (!entered.size) throw new Error("请至少填写一种污染物的水体浓度或实测肌肉浓度。");
   for (const item of catalog.optional_inputs) {
     const value = readNumber(byId("param-" + item.id), item.label);
-    // Use the model's default path and keep untouched examples out of sample records.
-    if (autofilledTraits.has(item.id) && value === traitPresets[item.id]) continue;
+    // Preserve the model's native precision when the displayed median is unchanged.
+    if (value === inputOptions.environmentMedians[item.id] || value === catalog.trait_defaults[item.id]) continue;
     if (value !== null) data[item.section][item.id] = value;
   }
   for (const [id, field] of referenceFields) {
     if (!catalog.references[id].members.some(id => entered.has(id))) continue;
     const value = readNumber(field.input, catalog.references[id].label + "参考值", true);
-    if (value !== null && value !== catalog.references[id].value) data.references[id] = value;
+    if (value === null) throw new Error("请填写" + catalog.references[id].label + "参考值。");
+    if (value !== catalog.references[id].value || field.select.value === "custom") data.references[id] = value;
   }
   if (catalog.references.PFAS4?.members.some(id => entered.has(id))) {
     data.residue_category = "auto";
-    for (const [id, field] of residueFields) {
-      const value = readNumber(field.input, id + "残留限量", true);
-      if (value !== null && (field.input.defaultValue === "" || value !== Number(field.input.defaultValue))) {
+    if (residueSelect.value === "custom") {
+      for (const [id, field] of residueFields) {
+        const label = (id === "SUM" ? "四项合计" : id) + "残留限量";
+        const value = readNumber(field.input, label, true);
+        if (value === null) throw new Error("请填写" + label + "。");
         data.residue_limits[id] = value;
       }
     }
@@ -299,6 +348,7 @@ function renderResults(result, payload) {
 }
 
 function idWasOverridden(mapping, id) {
+  if (referenceFields.has(id)) return referenceFields.get(id).select.value === "custom";
   return Object.prototype.hasOwnProperty.call(mapping, id);
 }
 
@@ -335,6 +385,7 @@ form.addEventListener("submit", async event => {
   showError("form-error");
   try {
     const payload = buildPayload();
+    form.inert = true;
     button.disabled = true;
     button.textContent = "正在计算…";
     const response = await requestData("/api/predict", payload);
@@ -345,6 +396,7 @@ form.addEventListener("submit", async event => {
   } catch (error) {
     showError("form-error", error.message);
   } finally {
+    form.inert = false;
     button.disabled = false;
     button.textContent = "开始预测";
   }
@@ -355,8 +407,7 @@ byId("reset-button").addEventListener("click", () => {
   form.reset();
   groupSelect.selectedIndex = 0;
   lastPayload = null;
-  refreshGroup(true);
-  refreshFish();
+  refreshForm();
   showError("form-error");
   groupSelect.focus();
 });

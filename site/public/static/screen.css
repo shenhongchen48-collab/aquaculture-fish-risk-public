@@ -687,7 +687,7 @@
     #predict-form > .section-concentration { order: 2; }
     #predict-form > .section-product { order: 3; }
     #predict-form > .section-environment { order: 4; }
-    #predict-form > .section-exposure { order: 5; }
+    #predict-form > .section-exposure, #predict-form > .section-residue { order: 5; }
     #predict-form > .error-box { order: 6; }
     #predict-form > .action-row { order: 7; }
 
@@ -755,10 +755,6 @@
     #predict-form select:focus {
       border-color: #1d7897;
       box-shadow: 0 0 0 2px rgba(29, 120, 151, 0.11);
-    }
-
-    #predict-form .section-product .grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     #predict-form input::placeholder {
@@ -987,13 +983,10 @@
     #muscle-results h3 { margin: 0 0 10px; }
     #muscle-results .summary-grid { padding: 0; gap: 10px; }
     #muscle-results .metric { min-height: 76px; padding: 10px 12px; }
-    .residue-input-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-top:14px; }
-    .residue-input-grid input { margin-top:5px; }
     #residue-results { padding:16px 24px 4px; }
     #residue-results h3 { margin:0 0 10px; }
     #residue-results .result-table-wrap { padding:0; margin-top:12px; }
     .residue-status { display:flex; flex-wrap:wrap; gap:10px; padding:12px; border-radius:5px; }
-    @media(max-width:720px) { .residue-input-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
     .risk-block { margin: 20px 16px; border: 1px solid #cbdedb; border-radius: 14px; overflow: hidden; background: #fff; }
     .risk-block + .risk-block { margin-top: 32px; }
     .risk-block-heading { padding: 20px 24px; background: #edf6f4; border-bottom: 1px solid #cbdedb; }
@@ -1003,20 +996,60 @@
     #muscle-results { padding-top: 20px; }
     .risk-block[hidden] { display: none !important; }
     .action-row { flex-direction: row; align-items: center; justify-content: flex-end; gap: 18px; }
-    .result-options { display: flex; align-items: center; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+    .result-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 3px; padding: 0; border: 0; min-width: 0; }
     .result-options legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .action-row .primary-button { flex-shrink: 0; }
-    @media (max-width: 480px) { .action-row { gap: 10px; } .result-options { gap: 8px; flex-wrap: wrap; } }
-    .result-options label { display: inline-flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap; cursor: pointer; }
-    .result-options input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #176f6a; }
+    .result-options label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      padding: 11px 14px;
+      border: 1px solid #d5dee8;
+      border-radius: 5px;
+      color: #344c60;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .result-options label:has(input:checked) { background: #eff8fa; border-color: #a6d0dc; color: #105f79; }
+    .result-options label:focus-within { outline: 2px solid #167493; outline-offset: 2px; }
+    .result-options small { font-size: 12px; color: #526b7e; font-weight: 400; }
+    .result-options input[type="checkbox"] { flex: none; width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: #167493; }
 
 [hidden] { display: none !important; }
 .result-card:not([hidden]) { display: block; }
 .page { min-width: 0; }
 .compound-name small { display: block; color: #61768a; font-size: 10px; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; }
 .compound-row { grid-template-columns: minmax(65px, 0.52fr) minmax(0, 1fr) minmax(0, 1fr); }
-.reference-grid { margin-top: 12px; }
-.reference-note { margin-top: 4px; color: #63778a; font-size: 10px; line-height: 1.5; }
+#predict-form .exposure-grid, .reference-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.reference-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e4ebf1;
+}
+.reference-row .input-note { grid-column: 1 / -1; }
+.residue-controls, .residue-input-grid { display: grid; gap: 10px; align-items: end; }
+.residue-controls { grid-template-columns: minmax(210px, 1.55fr) minmax(0, 5fr); }
+.residue-input-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#predict-form .field { min-width: 0; }
+#predict-form .field label { flex-wrap: wrap; }
+#predict-form .input-note a { color: #146b87; text-underline-offset: 2px; }
+#predict-form input[type="number"]:read-only { background: #f3f7fa; color: #365064; }
+@media (max-width: 900px) {
+  .residue-controls, .result-options { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .reference-row, #predict-form .exposure-grid { grid-template-columns: minmax(0, 1fr); }
+  .reference-row .field + .field { margin-top: 8px; }
+  .residue-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-options label { padding: 10px; }
+  .result-options small { display: block; margin-top: 2px; }
+}
 .source-list { padding-left: 17px; margin: 9px 0 0; color: #4d6478; font-size: 11px; }
 .source-list li + li { margin-top: 4px; }
 .source-list a { color: #176f8d; }
@@ -1041,7 +1074,6 @@
 .tag.lower { color: #235940; background: #e7f3ea; }
 #result-view .warning-panel ul { font-size: 12px; }
 #export-error { margin: 12px 18px; }
-.action-row .result-options { margin-right: auto; }
 .field > select { width: 100%; }
 .field input { width: 100%; min-width: 0; }
 #predict-form .input-note { font-size: 11px; color: #607487; }
@@ -1050,7 +1082,6 @@
 #predict-form input[type="number"], #predict-form select, .static-field { font-size: 12px; }
 @media (max-width: 520px) {
   .action-row { flex-wrap: wrap; }
-  .action-row .result-options { flex-basis: 100%; }
   .compound-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compound-name { grid-column: 1 / -1; }
   .compound-name small { display: inline; padding-left: 7px; }

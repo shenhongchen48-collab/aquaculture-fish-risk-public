@@ -19,7 +19,11 @@
 
     <div id="input-view" class="layout">
       <form id="predict-form" class="card">
-        <div class="card-head"><div><h2>暴露与模型输入</h2></div></div>
+        <fieldset class="result-options">
+          <legend>选择分析内容</legend>
+          <label><input id="show-warning" type="checkbox" checked><span>风险预警<small>（评估水体浓度超过安全筛查阈值的风险）</small></span></label>
+          <label><input id="show-prediction" type="checkbox" checked><span>风险评估<small>（预测人体膳食暴露风险）</small></span></label>
+        </fieldset>
         <section class="section section-kind">
           <h2 class="section-title">污染物种类</h2>
           <div class="static-grid">
@@ -191,7 +195,7 @@
             </div>
 
           </div>
-          <p class="input-note">可只填一种物质。留空表示缺少测值，零表示浓度为零。仅提交当前组合内填写的物质。</p>
+          <p class="input-note">可只填一种物质。留空表示缺少测量值，零表示浓度为零。仅提交当前组合内填写的物质。</p>
         </section>
 
         <section class="section section-product">
@@ -203,10 +207,6 @@
                 <option value="">请选择鱼种</option>
                 <option value="草鱼">草鱼</option><option value="鲢">鲢</option><option value="鳙">鳙</option><option value="鲤">鲤</option><option value="鲫类">鲫类</option><option value="尼罗罗非鱼">尼罗罗非鱼</option><option value="大口黑鲈">大口黑鲈</option><option value="青鱼">青鱼</option><option value="团头鲂">团头鲂</option><option value="黄颡鱼">黄颡鱼</option><option value="乌鳢">乌鳢</option><option value="鳜">鳜</option><option value="斑点叉尾鮰">斑点叉尾鮰</option><option value="黄鳝">黄鳝</option><option value="鲶">鲶</option><option value="鳗鲡">鳗鲡</option><option value="泥鳅">泥鳅</option><option value="长吻鮠">长吻鮠</option><option value="虹鳟">虹鳟</option><option value="短盖巨脂鲤">短盖巨脂鲤</option>
               </select>
-            </div>
-            <div class="field">
-              <label>实测样品基质</label>
-              <div class="static-field">可食肌肉（湿重）</div>
             </div>
 
             <div class="field">
@@ -225,21 +225,22 @@
             </div>
 
             <div class="field">
-              <label for="param-lipid_pct">脂质含量 <span class="unit">%</span><span class="unit" id="example-lipid_pct" hidden>示例</span></label>
-              <input type="number" id="param-lipid_pct" step="any" min="0" max="100" placeholder="可选，记录样品组成">
+              <label for="param-lipid_pct">脂肪含量 <span class="unit">%</span></label>
+              <input type="number" id="param-lipid_pct" step="any" min="0" max="100" placeholder="可选，录入实测值">
             </div>
 
             <div class="field">
-              <label for="param-protein_pct">蛋白质含量 <span class="unit">%</span><span class="unit" id="example-protein_pct" hidden>示例</span></label>
-              <input type="number" id="param-protein_pct" step="any" min="0" max="100" placeholder="可选，记录样品组成">
+              <label for="param-protein_pct">蛋白质含量 <span class="unit">%</span></label>
+              <input type="number" id="param-protein_pct" step="any" min="0" max="100" placeholder="可选，录入实测值">
             </div>
 
           </div>
-          <p id="fish-note" class="input-note" hidden>可采用模型预设值，也可自行输入。</p>
+          <p id="fish-note" class="input-note" aria-live="polite" hidden></p>
+          <p class="input-note">实测浓度以鱼类可食肌肉湿重计。脂肪和蛋白质可选填，仅作样品记录。</p>
         </section>
 
         <section class="section section-environment">
-          <h2 class="section-title">环境参数</h2>
+          <h2 class="section-title">水环境参数</h2>
           <div class="grid">
 
             <div class="field">
@@ -248,7 +249,7 @@
             </div>
 
             <div class="field">
-              <label for="param-pH">酸碱度 <span class="unit"></span></label>
+              <label for="param-pH">酸碱度（pH） <span class="unit"></span></label>
               <input type="number" id="param-pH" step="any" min="0" max="14" placeholder="可选，录入实测值">
             </div>
 
@@ -263,12 +264,12 @@
             </div>
 
           </div>
-          <p class="input-note">有同批次观测时可补充环境和鱼体参数。留空时沿用所选鱼种和物质的归档模型输入及缺失值处理规则。</p>
+          <p class="input-note">预填值为模型训练数据的中位数，可改为同批次实测值。留空时模型仍采用中位数。</p>
         </section>
 
         <section class="section section-exposure">
-          <h2 class="section-title">人群暴露与风险阈值</h2>
-          <div class="grid">
+          <h2 class="section-title">人群暴露与健康参考值</h2>
+          <div class="grid exposure-grid">
             <div class="field">
               <label for="body-weight">体重 <span class="unit">kg</span></label>
               <input id="body-weight" type="number" step="any" min="0" value="60.0" required>
@@ -279,27 +280,24 @@
             </div>
           </div>
           <p class="input-note">摄食量按当前所选的一种鱼计算，可替换为目标人群的摄食量与体重。</p>
-          <div id="reference-inputs" class="grid reference-grid"></div>
+          <div id="reference-inputs"></div>
           <p id="reference-note" class="input-note"></p>
-          <div id="residue-inputs" hidden>
-            <div class="grid reference-grid">
-              <div class="field">
-                <label>PFAS 肌肉残留限量类别（按鱼种匹配）</label>
-                <div id="residue-category" class="static-field">请选择鱼种</div>
-              </div>
+        </section>
+
+        <section id="residue-inputs" class="section section-residue" hidden>
+          <h2 class="section-title">PFAS 肌肉残留限量</h2>
+          <div class="residue-controls">
+            <div class="field">
+              <label for="residue-standard">限量标准</label>
+              <select id="residue-standard"></select>
             </div>
-            <p id="residue-category-note" class="input-note"></p>
             <div id="residue-limits" class="residue-input-grid"></div>
           </div>
+          <p id="residue-category-note" class="input-note" aria-live="polite"></p>
         </section>
 
         <div id="form-error" class="error-box" role="alert"></div>
         <div class="action-row">
-          <fieldset class="result-options">
-            <legend>选择显示的结果</legend>
-            <label><input id="show-warning" type="checkbox" checked> 风险预警</label>
-            <label><input id="show-prediction" type="checkbox" checked> 风险预测</label>
-          </fieldset>
           <button id="reset-button" type="button" class="secondary-button">清除输入</button>
           <button id="submit-button" class="primary-button" type="submit">开始预测</button>
         </div>
@@ -359,6 +357,278 @@
     <p class="footer">养殖鱼新污染物风险科研筛查系统 · 预测为鱼体湿重浓度，实测为可食肌肉湿重浓度</p>
   </main>
   <script id="site-catalog" type="application/json">{"chemicals": [{"group": "PFAS", "id": "PFOA", "name": "全氟辛酸"}, {"group": "PFAS", "id": "PFOS", "name": "全氟辛烷磺酸"}, {"group": "PFAS", "id": "PFNA", "name": "全氟壬酸"}, {"group": "PFAS", "id": "PFHxS", "name": "全氟己烷磺酸"}, {"group": "PAEs", "id": "DMP", "name": "邻苯二甲酸二甲酯"}, {"group": "PAEs", "id": "DEP", "name": "邻苯二甲酸二乙酯"}, {"group": "PAEs", "id": "DBP", "name": "邻苯二甲酸二丁酯"}, {"group": "PAEs", "id": "DEHP", "name": "邻苯二甲酸二（2-乙基己基）酯"}, {"group": "OPEs", "id": "TCEP", "name": "磷酸三（2-氯乙基）酯"}, {"group": "OPEs", "id": "TPHP", "name": "磷酸三苯酯"}, {"group": "OPEs", "id": "TNBP", "name": "磷酸三正丁酯"}, {"group": "双酚", "id": "BPA", "name": "双酚A"}, {"group": "烷基酚", "id": "NP", "name": "壬基酚"}], "defaults": {"body_weight_kg": 60.0, "intake_g_day": 27.85}, "fish": ["草鱼", "鲢", "鳙", "鲤", "鲫类", "尼罗罗非鱼", "大口黑鲈", "青鱼", "团头鲂", "黄颡鱼", "乌鳢", "鳜", "斑点叉尾鮰", "黄鳝", "鲶", "鳗鲡", "泥鳅", "长吻鮠", "虹鳟", "短盖巨脂鲤"], "fish_details": [{"cohort": "原研究12类", "fao_scientific_name": "Ctenopharyngodon idella", "fish": "草鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Hypophthalmichthys molitrix", "fish": "鲢", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Hypophthalmichthys nobilis", "fish": "鳙", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Cyprinus carpio", "fish": "鲤", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Carassius spp", "fish": "鲫类", "scope_note": "FAO 按鲫属统计，采用鲫（Carassius auratus）的模型参数。"}, {"cohort": "原研究12类", "fao_scientific_name": "Oreochromis niloticus", "fish": "尼罗罗非鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Micropterus salmoides", "fish": "大口黑鲈", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Mylopharyngodon piceus", "fish": "青鱼", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Megalobrama amblycephala", "fish": "团头鲂", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Tachysurus sinensis", "fish": "黄颡鱼", "scope_note": "FAO 统计学名为 Tachysurus sinensis，性状按原研究采用 Tachysurus fulvidraco 代理。"}, {"cohort": "原研究12类", "fao_scientific_name": "Channa argus", "fish": "乌鳢", "scope_note": ""}, {"cohort": "原研究12类", "fao_scientific_name": "Siniperca chuatsi", "fish": "鳜", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Ictalurus punctatus", "fish": "斑点叉尾鮰", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Monopterus albus", "fish": "黄鳝", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Silurus asotus", "fish": "鲶", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Anguilla japonica", "fish": "鳗鲡", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Misgurnus anguillicaudatus", "fish": "泥鳅", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Tachysurus dumerili", "fish": "长吻鮠", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Oncorhynchus mykiss", "fish": "虹鳟", "scope_note": ""}, {"cohort": "新增养殖鱼", "fao_scientific_name": "Piaractus brachypomus", "fish": "短盖巨脂鲤", "scope_note": ""}], "optional_inputs": [{"active": true, "id": "temperature_C", "label": "水温", "max": 60, "min": -5, "section": "environment", "unit": "℃"}, {"active": true, "id": "pH", "label": "酸碱度", "max": 14, "min": 0, "section": "environment", "unit": ""}, {"active": true, "id": "DO_mg_L", "label": "溶解氧", "max": 80, "min": 0, "section": "environment", "unit": "mg/L"}, {"active": true, "id": "salinity_ppt", "label": "盐度", "max": 70, "min": 0, "section": "environment", "unit": "‰"}, {"active": true, "id": "length_cm", "label": "鱼体长度", "max": 1000, "min": 0, "section": "traits", "unit": "cm"}, {"active": true, "id": "weight_g", "label": "鱼体重量", "max": 2000000, "min": 0, "section": "traits", "unit": "g"}, {"active": true, "id": "moisture_pct", "label": "鱼体含水率", "max": 100, "min": 0, "section": "traits", "unit": "%"}, {"active": false, "id": "lipid_pct", "label": "脂质含量", "max": 100, "min": 0, "section": "traits", "unit": "%"}, {"active": false, "id": "protein_pct", "label": "蛋白质含量", "max": 100, "min": 0, "section": "traits", "unit": "%"}], "references": {"BPA": {"label": "双酚 A（BPA）", "members": ["BPA"], "scope": "项目主分析，按全膳食参考值进行鱼类摄食情景筛查。", "source": "EFSA，2023 年 TDI", "unit": "ng/kg 体重/天", "url": "https://www.efsa.europa.eu/en/plain-language-summary/re-evaluation-risks-public-health-related-presence-bisphenol-bpa-foodstuffs", "value": 0.2}, "DBP_DEHP": {"label": "DBP 和 DEHP（DEHP 当量）", "members": ["DBP", "DEHP"], "scope": "组内仅纳入本项目的 DBP、DEHP，按 5 × DBP + DEHP 合并。", "source": "EFSA，2019 年暂定组 TDI", "unit": "ng DEHP 当量/kg 体重/天", "url": "https://www.efsa.europa.eu/en/efsajournal/pub/5838", "value": 50000}, "NP": {"label": "壬基酚（NP，补充情景）", "members": ["NP"], "scope": "沿用项目中技术品支链混合物情景，仅作补充筛查。", "source": "丹麦环境保护署，Environmental Project 512", "unit": "ng/kg 体重/天", "url": "https://www2.mst.dk/udgiv/Publications/1999/87-7909-566-6/html/helepubl_eng.htm", "value": 5000}, "PFAS4": {"label": "四种 PFAS 合计", "members": ["PFOA", "PFOS", "PFNA", "PFHxS"], "scope": "四种 PFAS 的摄入量之和；周摄入量与周参考值比较。", "source": "EFSA，2020 年组 TWI", "unit": "ng/kg 体重/周", "url": "https://www.efsa.europa.eu/en/topics/per-and-polyfluoroalkyl-substances-pfas", "value": 4.4}, "TCEP": {"label": "TCEP", "members": ["TCEP"], "scope": "项目采用的慢性口服筛查值。", "source": "美国 EPA，2009 年 PPRTV", "unit": "ng/kg 体重/天", "url": "https://assessments.epa.gov/risk/document/%26deid%3D339081", "value": 7000}, "TNBP": {"label": "TNBP", "members": ["TNBP"], "scope": "项目采用的慢性口服筛查值。", "source": "美国 EPA，2010 年 PPRTV", "unit": "ng/kg 体重/天", "url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1012D34.TXT", "value": 10000}, "TPHP": {"label": "TPHP", "members": ["TPHP"], "scope": "沿用研究的场地修复口服筛查参考值。", "source": "密歇根州场地修复筛查，表 4 口服 RfD", "unit": "ng/kg 体重/天", "url": "https://gsaindexed.apps.lara.state.mi.us/ORR/1232_2013-056EQ_AdminCode.pdf#page=161", "value": 160000}}, "residue_config": {"categories": {"general": {"label": "一般鱼类肌肉（4.2.2.1.1）", "limits": {"PFHxS": 0.2, "PFNA": 0.5, "PFOA": 0.2, "PFOS": 2, "SUM": 2}}, "listed_b": {"label": "列名鱼类肌肉（4.2.2.1.2）", "limits": {"PFHxS": 0.2, "PFNA": 2.5, "PFOA": 1, "PFOS": 7, "SUM": 8}}, "listed_c": {"label": "列名鱼类肌肉（4.2.2.1.3）", "limits": {"PFHxS": 1.5, "PFNA": 8, "PFOA": 8, "PFOS": 35, "SUM": 45}}}, "fish_categories": {"乌鳢": "general", "团头鲂": "general", "大口黑鲈": "general", "尼罗罗非鱼": "general", "斑点叉尾鮰": "general", "泥鳅": "general", "短盖巨脂鲤": "general", "草鱼": "general", "虹鳟": "general", "长吻鮠": "general", "青鱼": "general", "鲢": "general", "鲤": "general", "鲫类": "general", "鲶": "listed_b", "鳗鲡": "listed_c", "鳙": "general", "鳜": "general", "黄颡鱼": "general", "黄鳝": "general"}, "fish_notes": {"团头鲂": "团头鲂属 Megalobrama，适用一般类。", "虹鳟": "本网站选项为养殖虹鳟。第 2 类中鳟鱼的列名限于野生。", "鲶": "鲶属 Silurus，适用第 2 类。", "鳗鲡": "鳗鲡属 Anguilla，适用第 3 类。", "黄鳝": "黄鳝属 Monopterus，适用一般类。"}, "reference_version": "项目固定参照 2025-10-08 合并文本", "scope": "本网站按养殖鱼、普通食品用途的可食肌肉湿重进行情景筛查。实测肌肉和模型估计分别标记。", "source_title": "欧盟 (EU) 2023/915 附录 I 第 4.2.2.1 节", "source_url": "https://eur-lex.europa.eu/eli/reg/2023/915/2025-10-08/eng"}, "trait_defaults": {"length_cm": 19.0, "moisture_pct": 75.0, "weight_g": 122.0}}</script>
+  <script id="input-options" type="application/json">{
+  "fishExamples": {
+    "草鱼": {
+      "weight_g": 1260,
+      "length_cm": 46.1,
+      "source": "广州市售草鱼样本均值",
+      "url": "https://www.chemalink.net/data/download/f22f07536777e7b1.html#page=2"
+    },
+    "鲢": {
+      "weight_g": 1500,
+      "length_cm": 41.9,
+      "source": "汤河水库 3 龄鲢样本均值",
+      "url": "https://xuebao.dlou.edu.cn/CN/article/downloadArticleFile.do?attachType=PDF&id=3747#page=2"
+    },
+    "鳙": {
+      "weight_g": 1860,
+      "length_cm": 50.9,
+      "source": "广州市售鳙样本均值",
+      "url": "https://www.chemalink.net/data/download/f22f07536777e7b1.html#page=2"
+    },
+    "鲤": {
+      "weight_g": 520,
+      "length_cm": 30.6,
+      "source": "广州市售鲤样本均值",
+      "url": "https://www.chemalink.net/data/download/f22f07536777e7b1.html#page=2"
+    },
+    "鲫类": {
+      "weight_g": 440,
+      "length_cm": 27.3,
+      "source": "广州市售鲫属样本均值",
+      "url": "https://www.chemalink.net/data/download/f22f07536777e7b1.html#page=2"
+    },
+    "尼罗罗非鱼": {
+      "weight_g": 450,
+      "length_cm": 27.3,
+      "source": "广州市售尼罗罗非鱼样本均值",
+      "url": "https://www.chemalink.net/data/download/f22f07536777e7b1.html#page=2"
+    },
+    "大口黑鲈": {
+      "weight_g": 460.6,
+      "length_cm": 25.98,
+      "source": "商品大口黑鲈净养前均值",
+      "url": "https://cdn.sciengine.com/doi/pdf/D8BD80D6032C4EF189366503D7F1AC22#page=4"
+    },
+    "青鱼": {
+      "weight_g": 3000,
+      "length_cm": 62,
+      "source": "武汉白沙洲市场 2.5–3.5 kg 档中点",
+      "url": "https://nyncj.wuhan.gov.cn/zwgk_25/fdzdgknr/snsj/scppfjg/202612/t20261216_2895056.html",
+      "lengthWeight": {
+        "record": 6504,
+        "ref": 74975,
+        "a": 0.0097,
+        "b": 3.063
+      }
+    },
+    "团头鲂": {
+      "weight_g": 455.94,
+      "length_cm": 32.48,
+      "source": "鄂州团头鲂养殖试验均值",
+      "url": "https://files.sciengine.com/pdfs/1000-0615/4C700D269F4340379C140CC95D7EA98C.pdf#page=2"
+    },
+    "黄颡鱼": {
+      "weight_g": 150,
+      "length_cm": 25,
+      "source": "三明市场黄颡鱼规格",
+      "url": "https://www.sm.gov.cn/zw/ztzl/gxhz/nfcpxxw/jgxq/202606/t20260610_2215001.htm",
+      "lengthWeight": {
+        "record": 9696,
+        "ref": 74975,
+        "a": 0.0158,
+        "b": 2.845
+      },
+      "proxy": "长度按黄颡鱼 Tachysurus fulvidraco 估算。"
+    },
+    "乌鳢": {
+      "weight_g": 900,
+      "length_cm": 47.1,
+      "source": "禹城养殖案例（750–1,000 g）",
+      "url": "https://yyj.moa.gov.cn/scyz/201904/t20190428_6241044.htm",
+      "lengthWeight": {
+        "record": 6713,
+        "ref": 74975,
+        "a": 0.0054,
+        "b": 3.121
+      }
+    },
+    "鳜": {
+      "weight_g": 500,
+      "length_cm": 32.3,
+      "source": "FAO 商品鳜规格（450–600 g）",
+      "url": "https://www.fao.org/fi/static-media/FI/CDrom/aquaculture/I1129m/file/en/en_mandarinfish.htm",
+      "lengthWeight": {
+        "record": 9700,
+        "ref": 74975,
+        "a": 0.0103,
+        "b": 3.105
+      }
+    },
+    "斑点叉尾鮰": {
+      "weight_g": 1200,
+      "length_cm": 50.9,
+      "source": "郑州市场标鱼规格（900–1,500 g）",
+      "url": "https://zzny.zhengzhou.gov.cn/clzxx/9652743.jhtml",
+      "lengthWeight": {
+        "record": 1334,
+        "ref": 3672,
+        "a": 0.00539,
+        "b": 3.133
+      }
+    },
+    "黄鳝": {
+      "weight_g": 100,
+      "length_cm": 47.6,
+      "source": "上海黄鳝养殖案例",
+      "url": "https://nyncw.sh.gov.cn/bwbdscl/20251029/a1b9a1b6772e4fa7b13b6ac0c013010d.html",
+      "lengthWeight": {
+        "record": 6579,
+        "ref": 85454,
+        "a": 0.0006,
+        "b": 3.1122
+      }
+    },
+    "鲶": {
+      "weight_g": 385.7,
+      "length_cm": 39.5,
+      "source": "韩国养殖场销售批次均值",
+      "url": "https://www.e-fas.org/archive/view_article_pubreader?doi=10.47853/FAS.2023.e58",
+      "lengthWeight": {
+        "record": 8065,
+        "ref": 74975,
+        "a": 0.0019,
+        "b": 3.325
+      }
+    },
+    "鳗鲡": {
+      "weight_g": 250,
+      "length_cm": 58.5,
+      "source": "日本鳗鲡每公斤 4 尾规格",
+      "url": "https://www.tfrin.gov.tw/theme_data.php?id=286&sub_theme=E&theme=epaper_data",
+      "lengthWeight": {
+        "record": 43205,
+        "ref": 116982,
+        "a": 0.0003,
+        "b": 3.35
+      }
+    },
+    "泥鳅": {
+      "weight_g": 20,
+      "length_cm": 16.2,
+      "source": "湖北大悟泥鳅产品规格",
+      "url": "https://nyt.hubei.gov.cn/hbsznj/dbcp/ncp?id=c5f5e518-092a-4d33-8b77-3df317452f2d",
+      "lengthWeight": {
+        "record": 10577,
+        "ref": 89110,
+        "a": 0.0085,
+        "b": 2.79
+      }
+    },
+    "长吻鮠": {
+      "weight_g": 1000,
+      "length_cm": 49,
+      "source": "上海崇明养殖案例",
+      "url": "https://www.shcm.gov.cn/xwzx/002003/20240924/47a7a75f-1437-47a3-81c2-dabc30ba9db8.html",
+      "lengthWeight": {
+        "record": 47360,
+        "ref": 125933,
+        "a": 0.00845,
+        "b": 3.001
+      }
+    },
+    "虹鳟": {
+      "weight_g": 350,
+      "length_cm": 30.6,
+      "source": "FAO 虹鳟分餐规格（280–400 g）",
+      "url": "https://www.fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/en_rainbowtrout.htm",
+      "lengthWeight": {
+        "record": 10424,
+        "ref": 88166,
+        "a": 0.0209,
+        "b": 2.843
+      }
+    },
+    "短盖巨脂鲤": {
+      "weight_g": 493,
+      "length_cm": 27.31,
+      "source": "秘鲁养殖试验 C3 组均值",
+      "url": "https://www.mdpi.com/2076-2615/16/15/2335",
+      "totalLength": true
+    }
+  },
+  "environmentMedians": {
+    "temperature_C": 16.2,
+    "pH": 6.73,
+    "DO_mg_L": 8.9,
+    "salinity_ppt": 2.29
+  },
+  "healthAlternatives": {
+    "NP": [
+      {
+        "name": "荷兰 RIVM（2012）暂定口服 MTR",
+        "value": 50000,
+        "url": "https://www.rivm.nl/bibliotheek/rapporten/607093001.pdf#page=30",
+        "scope": "场地筛查所用的暂定经口参考值，依据支链及直链 4-壬基酚资料，仅作补充比较。"
+      }
+    ],
+    "BPA": [
+      {
+        "name": "德国 BfR（2023）建议 TDI",
+        "value": 200,
+        "url": "https://www.bfr.bund.de/en/service/frequently-asked-questions/topic/bisphenol-a-in-everyday-products-answers-to-frequently-asked-questions/",
+        "scope": "德国联邦风险评估研究所提出的每日耐受摄入量。"
+      },
+      {
+        "name": "美国 EPA IRIS（1988）口服 RfD",
+        "value": 50000,
+        "url": "https://iris.epa.gov/static/pdfs/0356_summary.pdf#page=1",
+        "scope": "慢性经口非致癌参考剂量，用于跨机构比较。"
+      },
+      {
+        "name": "加拿大卫生部（1996）历史暂定 TDI",
+        "value": 25000,
+        "url": "https://www.canada.ca/en/health-canada/services/food-nutrition/food-safety/packaging-materials/bisphenol/health-risk-assessment-bisphenol-food-packaging-applications.html",
+        "scope": "加拿大卫生部归档的食品包装风险评估所引暂定值，仅供历史比较。"
+      }
+    ],
+    "TCEP": [
+      {
+        "name": "美国明尼苏达州 MDH（2013）慢性口服 RfD",
+        "value": 67000,
+        "url": "https://www.health.mn.gov/communities/environment/risk/docs/guidance/gw/tcep.pdf#page=2",
+        "scope": "地下水健康评估采用的慢性口服参考剂量，仅作补充筛查。"
+      }
+    ],
+    "TNBP": [
+      {
+        "name": "美国明尼苏达州 MDH（2025）慢性筛查采用值",
+        "value": 5900,
+        "url": "https://www.health.state.mn.us/communities/environment/risk/docs/guidance/gw/tbp.pdf#page=2",
+        "scope": "地下水慢性筛查采用保护发育效应的较低口服参考剂量，仅作补充比较。"
+      }
+    ]
+  },
+  "residueStandards": [
+    {
+      "name": "欧盟 · (EU) 2023/915",
+      "source": "欧盟委员会《食品中某些污染物最高限量条例》(EU) 2023/915，附件 I 第 4.2.2.1 节（2025-10-08 合并文本）",
+      "url": "https://eur-lex.europa.eu/eli/reg/2023/915/2025-10-08/eng/pdf#page=67"
+    },
+    {
+      "name": "瑞士 · VHK",
+      "source": "瑞士《污染物最高限量条例》VHK，SR 817.022.15 附件 8a（2026-02-25 版）",
+      "url": "https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2017/156/20260225/de/pdf-a/fedlex-data-admin-ch-eli-cc-2017-156-20260225-de-pdf-a.pdf#page=59"
+    },
+    {
+      "name": "土耳其 · 食品法典污染物条例",
+      "source": "《土耳其食品法典污染物条例》附件 1 第 4.2 节（2023-11-05 第 32360 号公报，PFAS 限量自 2025-12-31 起适用）",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2023/11/20231105-1-1.pdf#page=35"
+    },
+    {
+      "name": "挪威 · 采用欧盟限量",
+      "source": "挪威《食品中某些污染物条例》FOR-2015-07-03-870，纳入 (EU) 2023/915",
+      "url": "https://lovdata.no/dokument/SF/forskrift/2015-07-03-870"
+    },
+    {
+      "name": "冰岛 · 采用欧盟限量",
+      "source": "冰岛第 535/2026 号法规第 1 条，纳入 (EU) 2023/915",
+      "url": "https://www.reglugerd.is/reglugerdir/eftir-raduneytum/sjavaroglandbunadar/nr/24944"
+    }
+  ]
+}
+</script>
   <script src="/static/screen.js" defer></script>
 </body>
 </html>
