@@ -110,19 +110,37 @@ function aggregate(weights, values) {
 
 function selectedAssessments(payload, active) {
   const keys = Object.keys(assessments);
-  const custom = mapping(payload, "references", keys);
+  const targets = Object.fromEntries(keys.map(key => [
+    key, [...new Set(references[key].alternatives.map(option => option.target).filter(Boolean))],
+  ]));
+  const custom = mapping(payload, "references", [...keys, ...Object.values(targets).flat()]);
   const selected = mapping(payload, "reference_choices", keys);
   const result = [];
   for (const [slot, group] of Object.entries(assessments)) {
     const ref = references[slot];
-    const option = has(selected, slot) ? ref.alternatives.find(item => item.code === selected[slot]) : null;
-    if (has(selected, slot) && !option) throw new InputError("不支持该健康参考标准");
-    const override = number(custom[slot], ref.label, 1e-100, 1e12, true);
-    if (option && override !== null) throw new InputError("同一项目不能同时采用预设和自定义参考值");
-    const target = option?.target;
+    const overrides = [slot, ...targets[slot]].filter(key => has(custom, key));
+    if (overrides.length > 1 || (overrides.length && has(selected, slot))) {
+      throw new InputError("同一组只能选一个单项或组合参考值");
+    }
+    const key = overrides[0];
+    const single = key && key !== slot ? key : null;
+    const override = key ? number(custom[key], single || ref.label, 1e-100, 1e12, true) : null;
+    if (key && override === null) throw new InputError("请填写有效的自定义参考值");
+    let option = null;
+    if (has(selected, slot)) {
+      option = ref.alternatives.find(item => item.code === selected[slot]);
+      if (!option) throw new InputError("不支持该健康参考标准");
+    } else if (!key && slot === "DBP_DEHP" && active.has("DMP") &&
+               !["DBP", "DEHP", "DEP"].some(id => active.has(id))) {
+      option = ref.alternatives.find(item => item.code === "dmp-epa15");
+    }
+    const target = single || option?.target;
     if (target && !active.has(target)) throw new InputError("请提供 " + target + " 的浓度");
     const weights = target ? { [target]: 1 } : group;
-    if (!Object.keys(weights).some(id => active.has(id))) continue;
+    if (!Object.keys(weights).some(id => active.has(id))) {
+      if (key) throw new InputError("自定义参考值缺少对应的浓度");
+      continue;
+    }
     const isCustom = override !== null;
     result.push({
       id: target || slot, label: target ? target + "（单项）" : ref.label, weights,
@@ -229,8 +247,9 @@ export function predict(payload) {
   const scope = catalog.fish_details.find(f => f.fish === fish).scope_note;
   if (scope) messages.push(scope);
   if (active.has("NP")) messages.push("NP 按技术品支链混合物估计，理化性质采用训练模型填补。其健康参考值用于补充情景。");
-  if (active.has("DMP")) messages.push("DMP 仅报告浓度和膳食暴露量。");
-  if (active.has("DEP") && !results.some(r => r.id === "DEP")) messages.push("选择 DEP 单项参考值后可计算其危害商。");
+  for (const id of ["DMP", "DEP"]) {
+    if (active.has(id) && !results.some(r => r.id === id)) messages.push("选择 " + id + " 单项参考值后可计算其危害商。");
+  }
   if (rows.some(r => r.predicted !== null)) messages.push("浓度预测对应鱼体湿重。应用于可食肌肉需假设组织具有代表性。");
   return { fish, body_weight_kg: body, intake_g_day: intake, rows, assessments: results, residue, warnings,
     messages, residue_category: category, options };
