@@ -18,12 +18,17 @@ OPTIONS = {
     "length_cm": ("length-cm", "鱼体长度（cm，须大于零）", 0, 1000),
     "weight_g": ("weight-g", "鱼体重量（g，须大于零）", 0, 2000000),
     "moisture_pct": ("moisture-pct", "鱼体含水率（%）", 0, 100),
+    "lipid_pct": ("lipid-pct", "肌肉脂肪含量（湿重 %）", 0, 100),
+    "protein_pct": ("protein-pct", "肌肉蛋白质含量（湿重 %）", 0, 100),
 }
 
 
 @lru_cache(maxsize=1)
 def catalog():
-    return json.loads((HERE / "inputs.json").read_text(encoding="utf-8"))
+    data = json.loads((HERE / "inputs.json").read_text(encoding="utf-8"))
+    if data["features"] != ["log_water", *OPTIONS] or data["defaults"].keys() != OPTIONS.keys():
+        raise ValueError("模型输入定义与程序版本不一致，请使用同一版本的 model 目录")
+    return data
 
 
 @lru_cache(maxsize=1)
@@ -49,7 +54,7 @@ def _features(catalog_data, water, options):
     for name, raw in options.items():
         if name not in OPTIONS:
             raise ValueError(f"未知选填参数 {name}")
-        if raw is None:
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
             continue
         _, label, lo, hi = OPTIONS[name]
         value = _number(raw, label)
@@ -61,7 +66,7 @@ def _features(catalog_data, water, options):
 
 
 def predict(fish, chemical, water_ng_l, **options):
-    """Return log10 BAF, BAF (L/kg) and estimated fish concentration (ng/g wet weight)."""
+    """Estimate BAF and fish concentration. Supply composition as g/100 g wet tissue."""
     data = catalog()
     if fish not in data["fish"] or chemical not in data["chemicals"]:
         raise ValueError("鱼种或物质不在模型目录中，可用 list 命令查看")

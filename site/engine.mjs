@@ -207,7 +207,6 @@ export function predict(payload) {
   if (scope) messages.push(scope);
   if (active.has("NP")) messages.push("NP 按技术品支链混合物估计，理化性质采用训练模型填补。其健康参考值用于补充情景。");
   if (active.has("DMP") || active.has("DEP")) messages.push("项目对 DMP、DEP 报告鱼体浓度与膳食暴露量，未设单项健康预警线。");
-  if (has(options, "lipid_pct") || has(options, "protein_pct")) messages.push("脂质和蛋白质可作为样品信息记录，当前模型未将这两项作为预测特征。");
   if (rows.some(r => r.predicted !== null)) messages.push("浓度预测对应鱼体湿重。应用于可食肌肉需假设组织具有代表性。");
   return { fish, body_weight_kg: body, intake_g_day: intake, rows, assessments: results, residue, warnings,
     messages, residue_category: category, options };

@@ -11,7 +11,6 @@ const residueConfig = catalog.residue_config;
 const residueKeys = [...(catalog.references.PFAS4?.members || []), "SUM"];
 const referenceFields = new Map();
 const residueFields = new Map();
-const editedRecordFields = new Set();
 const groupNames = { PFAS: "全氟和多氟烷基物质", PAEs: "邻苯二甲酸酯", OPEs: "有机磷酸酯", 双酚: "双酚类", 烷基酚: "烷基酚类" };
 let lastPayload = null;
 
@@ -147,10 +146,8 @@ function setupForm() {
   for (const [id, value] of Object.entries(inputOptions.environmentMedians)) {
     byId("param-" + id).defaultValue = String(value);
   }
-  for (const item of catalog.optional_inputs) {
-    if (item.section === "traits" && item.active === false) {
-      byId("param-" + item.id).addEventListener("input", () => editedRecordFields.add(item.id));
-    }
+  for (const id of compositionIds) {
+    byId("param-" + id).addEventListener("input", checkComposition);
   }
   fishSelect.addEventListener("change", refreshFish);
   residueSelect.addEventListener("change", refreshResidue);
@@ -185,10 +182,16 @@ function refreshGroup() {
     : isPfas ? "PFAS4 组参考值按周给出，四项摄入量齐全时计算组危害商。" : "";
 }
 
+const compositionIds = ["moisture_pct", "lipid_pct", "protein_pct"];
+
+function checkComposition() {
+  const values = compositionIds.map(id => byId("param-" + id).valueAsNumber);
+  byId("composition-note").hidden = !(values.reduce((sum, v) => sum + v, 0) > 100.000001);
+}
+
 function refreshFish() {
   const example = inputOptions.fishExamples[fishSelect.value];
   const note = byId("fish-note");
-  editedRecordFields.clear();
   note.hidden = !example;
   note.replaceChildren();
   for (const item of catalog.optional_inputs) {
@@ -196,6 +199,7 @@ function refreshFish() {
     const value = example ? example[item.id] ?? catalog.trait_defaults[item.id] : null;
     byId("param-" + item.id).value = value ?? "";
   }
+  checkComposition();
   if (example) {
     note.append(example.lengthWeight ? "体重示例参考" : "规格示例取自", sourceLink(example.source, example.url), "。");
     if (example.totalLength) note.append("鱼体长度为全长。");
@@ -261,11 +265,9 @@ function buildPayload() {
   const entered = new Set([...Object.keys(data.water), ...Object.keys(data.measured)]);
   if (!entered.size) throw new Error("请至少填写一种污染物的水体浓度或实测肌肉浓度。");
   for (const item of catalog.optional_inputs) {
-    // Only report protein and fat as sample records when entered by the user.
-    if (item.section === "traits" && item.active === false && !editedRecordFields.has(item.id)) continue;
     const value = readNumber(byId("param-" + item.id), item.label);
     // Preserve the model's native precision when the displayed median is unchanged.
-    if (value === inputOptions.environmentMedians[item.id] || value === catalog.trait_defaults[item.id]) continue;
+    if (value === inputOptions.environmentMedians[item.id]) continue;
     if (value !== null) data[item.section][item.id] = value;
   }
   for (const [id, field] of referenceFields) {

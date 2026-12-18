@@ -44,15 +44,19 @@
     "salinity_ppt",
     "length_cm",
     "weight_g",
-    "moisture_pct"
+    "moisture_pct",
+    "lipid_pct",
+    "protein_pct"
   ],
   "defaults": {
-    "temperature_C": 16.200000762939453,
-    "pH": 6.730000019073486,
-    "DO_mg_L": 8.899999618530273,
-    "salinity_ppt": 2.2899999618530273,
+    "temperature_C": 16.399999618530273,
+    "pH": 6.71999979019165,
+    "DO_mg_L": 9.329999923706055,
+    "salinity_ppt": 2.069999933242798,
     "length_cm": 19.0,
-    "weight_g": 122.0,
-    "moisture_pct": 75.0
+    "weight_g": 124.0,
+    "moisture_pct": 75.0,
+    "lipid_pct": 1.4175100326538086,
+    "protein_pct": 17.799999237060547
   }
 }
