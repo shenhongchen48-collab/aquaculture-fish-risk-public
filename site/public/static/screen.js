@@ -352,18 +352,25 @@ function detailText(row) {
   return [row.note, row.scope].filter(Boolean).join("　") || "—";
 }
 
-function renderResults(result, payload) {
-  const waterWarnings = result.warnings;
+function renderResults(raw, payload) {
+  // Filter only after prediction. A zero typed by the user is a reported value.
+  const rows = raw.rows.filter(row => !row.zero_filled);
+  const entered = new Set(rows.map(row => row.id));
+  const includesInput = row => row.members.some(id => entered.has(id));
+  const result = {
+    ...raw, rows,
+    assessments: raw.assessments.filter(includesInput),
+    residue: raw.residue.filter(row => row.id === "SUM" || entered.has(row.id)),
+  };
+  const waterWarnings = raw.warnings.filter(includesInput);
   byId("result-context").textContent = result.fish + " · " + result.rows.length + " 种物质 · 体重 " +
     formatNumber(result.body_weight_kg) + " kg · 每日食用 " + formatNumber(result.intake_g_day) + " g";
   byId("warning-block").hidden = !byId("show-warning").checked;
   byId("prediction-block").hidden = !byId("show-prediction").checked;
-  const noPairs = result.rows.filter(row => !row.zero_filled && row.pair_n === 0).map(row => row.id);
+  const noPairs = result.rows.filter(row => row.pair_n === 0).map(row => row.id);
   const outside = result.rows.filter(row => row.water > 0 &&
     (row.water < row.freshwater_min || row.water > row.freshwater_max)).map(row => row.id);
   const notes = [];
-  const assumed = result.rows.filter(row => row.zero_filled).map(row => row.id);
-  if (assumed.length) notes.push(assumed.join("、") + " 未填写，按 0 计算。");
   if (noPairs.length) notes.push(result.fish + "与 " + noPairs.join("、") + " 的组合没有直接训练记录。使用这些组合的模型浓度或水体阈值时，按外推结果解释。");
   if (outside.length) notes.push(outside.join("、") + " 的输入水浓度超出该物质的淡水训练范围。");
   byId("scope-list").replaceChildren(...notes.map(note => node("li", note)));
@@ -380,18 +387,23 @@ function renderResults(result, payload) {
   buildTable(byId("concentration-output"),
     ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI［ng/(kg 体重·日)］"],
     result.rows.map(row => [row.id, formatNumber(row.water), formatNumber(row.predicted), formatNumber(row.measured), formatNumber(row.used),
-      node("span", row.source, "tag " + (row.zero_filled ? "tag-neutral" : row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
+      node("span", row.source, "tag " + (row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
     "暂无可报告的浓度。");
   buildTable(byId("assessment-output"),
     ["评价对象", "每日摄入量¹", "参考值及单位", "HQ", "筛查结果", "说明"],
     result.assessments.map(row => [row.label, formatNumber(row.edi),
       formatNumber(row.reference) + " " + row.unit + (row.source ? "（" + row.source + "）" : ""),
       formatNumber(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
-    "所选物质尚无本项目采用的健康参考值，浓度和摄入量见上表。");
-  if (result.assessments.length) byId("assessment-output").append(node("p",
-    "¹ 摄入量以 ng/(kg 体重·日) 表示。仅在组合评价时，DBP 与 DEHP 按 DEHP 当量合并，四种 PFAS 合计按周换算。", "result-note"));
+    "所选参考标准未覆盖已填写的物质。");
+  if (result.assessments.length) {
+    const units = ["¹ 摄入量以 ng/(kg 体重·日) 表示。"];
+    if (result.assessments.some(row => row.id === "PFAS4")) units.push("四种 PFAS 合计按周换算。");
+    if (result.assessments.some(row => row.id === "DBP_DEHP")) units.push("组合摄入量按 DEHP 当量计。");
+    byId("assessment-output").append(node("p", units.join(""), "result-note"));
+  }
 
   byId("residue-results").hidden = !result.residue.length;
+  byId("residue-output").replaceChildren();
   if (result.residue.length) {
     buildTable(byId("residue-output"), ["物质", "肌肉浓度（μg/kg 湿重）", "残留限量（μg/kg 湿重）", "限量占比", "筛查结果", "待补组分"],
       result.residue.map(row => [row.label, formatNumber(row.concentration), formatNumber(row.limit) +

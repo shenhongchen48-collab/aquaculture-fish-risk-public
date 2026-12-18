@@ -11,14 +11,14 @@ const sections = [
     ["coverage", "模型适用范围"],
   ]],
   ["膳食风险", "assessments", [
-    ["label", "评价对象"], ["members", "物质"], ["edi", "日摄入量或当量（ng/kg 体重/天）"],
+    ["label", "评价对象"], ["members", "已填物质"], ["edi", "日摄入量或当量（ng/kg 体重/天）"],
     ["weekly_intake", "四种 PFAS 合计周摄入量（ng/kg 体重/周）"],
     ["source", "健康参考依据"], ["url", "参考来源链接"],
     ["reference", "摄入参考值"], ["unit", "参考值单位"], ["hq", "风险商"], ["level", "结果"],
     ["missing", "缺少的物质"], ["scope", "评价范围"], ["note", "说明"],
   ]],
   ["水体风险预警", "warnings", [
-    ["label", "评价对象"], ["kind", "评价类型"], ["members", "物质"],
+    ["label", "评价对象"], ["kind", "评价类型"], ["members", "已填物质"],
     ["water_total", "当前组分水体总浓度（ng/L）"], ["threshold_01", "提前预警线（ng/L）"],
     ["threshold_1", "筛查阈值（ng/L）"], ["ratio", "当前水体对应的评价比值"],
     ["lower", "搜索下界（ng/L）"], ["upper", "搜索上界（ng/L）"],
@@ -41,27 +41,44 @@ function escapeCell(value) {
 
 /** Call after successful validation and prediction for this exact payload. */
 export function makeCsv(payload, result) {
+  const entered = new Set(result.rows.filter(row => !row.zero_filled).map(row => row.id));
+  const includesInput = row => row.members.some(id => entered.has(id));
+  const reported = {
+    rows: result.rows.filter(row => entered.has(row.id)),
+    assessments: result.assessments.filter(includesInput),
+    warnings: result.warnings.filter(includesInput),
+    residue: result.residue.filter(row => row.id === "SUM" || entered.has(row.id)),
+  };
+  const settingKeys = {
+    references: new Set(reported.assessments.map(row => row.id)),
+    residue_limits: new Set(reported.residue.map(row => row.id)),
+  };
   const lines = [];
   const write = (...fields) => lines.push(fields.map(escapeCell).join(","));
   write("养殖鱼新污染物风险预警", "计算结果");
   write("鱼种", result.fish, "体重（kg）", result.body_weight_kg, "鱼类摄入量（g/天）", result.intake_g_day);
-  if (result.residue.length) write("PFAS 残留限量类别", result.residue_category, "单位", "μg/kg 可食肌肉湿重");
+  if (reported.residue.length) write("PFAS 残留限量类别", result.residue_category, "单位", "μg/kg 可食肌肉湿重");
   const settings = [
     ["environment", "环境参数"], ["traits", "鱼体参数"],
     ["references", "自定义摄入参考值"], ["residue_limits", "自定义残留限量"],
   ];
   for (const [key, label] of settings) {
     for (const [name, value] of Object.entries(payload[key] || {})) {
+      if (settingKeys[key] && !settingKeys[key].has(name)) continue;
       if (value !== null && value !== undefined && String(value).trim() !== "") {
         write(label, name, Number(value));
       }
     }
   }
   for (const [label, key, columns] of sections) {
+    if (!reported[key].length) continue;
     write();
     write(label);
     write(...columns.map(([, title]) => title));
-    for (const row of result[key]) write(...columns.map(([field]) => row[field]));
+    for (const row of reported[key]) {
+      write(...columns.map(([field]) => field === "members"
+        ? row.members.filter(id => entered.has(id)) : row[field]));
+    }
   }
   write();
   for (const message of result.messages) write("说明", message);

@@ -5,7 +5,7 @@
     "unit": "ng/kg 体重/周",
     "source": "EFSA（2020）四种 PFAS 合计 TWI",
     "url": "https://www.efsa.europa.eu/en/efsajournal/pub/6223",
-    "scope": "按 PFOA、PFOS、PFNA、PFHxS 四项合计评价。不用于婴儿摄入量评价。",
+    "scope": "按四种 PFAS 的摄入量之和评价，不适用于婴儿。",
     "alternatives": [
       {
         "code": "pfoa-us",
