@@ -5,6 +5,9 @@ const byId = id => document.getElementById(id);
 const form = byId("predict-form");
 const groupSelect = byId("chemical-group");
 const fishSelect = byId("fish");
+const compositionExamples = { lipid_pct: 4, protein_pct: 18 };
+const traitPresets = { ...catalog.trait_defaults, ...compositionExamples };
+const autofilledTraits = new Set();
 const residueConfig = catalog.residue_config;
 const residueKeys = [...(catalog.references.PFAS4?.members || []), "SUM"];
 const referenceFields = new Map();
@@ -110,6 +113,13 @@ function setupForm() {
     byId("residue-limits").append(field.container);
     residueFields.set(key, field);
   }
+  for (const id of Object.keys(traitPresets)) {
+    byId("param-" + id).addEventListener("input", () => {
+      autofilledTraits.delete(id);
+      const example = byId("example-" + id);
+      if (example) example.hidden = true;
+    });
+  }
   fishSelect.addEventListener("change", () => {
     refreshFish();
     refreshResidue();
@@ -140,15 +150,15 @@ function refreshGroup(resetLimits) {
 }
 
 function refreshFish() {
-  const item = catalog.fish_details.find(fish => fish.fish === fishSelect.value);
-  const note = byId("fish-note");
-  if (!item) {
-    note.textContent = "";
-    return;
+  const selected = Boolean(fishSelect.value);
+  byId("fish-note").hidden = !selected;
+  autofilledTraits.clear();
+  for (const [id, value] of Object.entries(traitPresets)) {
+    byId("param-" + id).value = selected ? String(value) : "";
+    if (selected) autofilledTraits.add(id);
+    const example = byId("example-" + id);
+    if (example) example.hidden = !selected;
   }
-  const name = item.fao_scientific_name || "";
-  const detail = [name, item.scope_note].filter(Boolean);
-  note.textContent = detail.join("　");
 }
 
 function refreshResidue() {
@@ -198,6 +208,8 @@ function buildPayload() {
   if (!entered.size) throw new Error("请至少填写一种污染物的水体浓度或实测肌肉浓度。");
   for (const item of catalog.optional_inputs) {
     const value = readNumber(byId("param-" + item.id), item.label);
+    // Use the model's default path and keep untouched examples out of sample records.
+    if (autofilledTraits.has(item.id) && value === traitPresets[item.id]) continue;
     if (value !== null) data[item.section][item.id] = value;
   }
   for (const [id, field] of referenceFields) {
