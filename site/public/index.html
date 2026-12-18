@@ -312,7 +312,7 @@
               每日摄入量（EDI）= 评价所用浓度 × 每日食鱼量 ÷ 体重<br>
               危害商（HQ）= 对应评价对象的摄入量 ÷ 同时间尺度参考值
             </div>
-            <p class="input-note">风险计算优先采用实测肌肉浓度。使用模型鱼体湿重浓度进行膳食筛查时，假设其能代表可食肌肉。水体阈值对应本次鱼种、摄食参数和组分比例。</p>
+            <p class="input-note">风险计算优先采用实测肌肉浓度。使用模型鱼体湿重浓度进行膳食筛查时，假设其能代表可食肌肉。水体阈值按本次鱼种、摄食参数和组分比例反推。超出淡水训练范围的阈值为模型外推值，仅供科研筛查。</p>
           </section>
           <section class="section">
             <h2 class="section-title">模型与参考依据</h2>
@@ -338,7 +338,7 @@
           <p id="warning-basis"></p>
         </header>
         <div id="water-warning"></div>
-        <p id="warning-lines" class="result-note" hidden>0.1 线和 1.0 线分别对应预测值首次达到参考值 10% 和 100% 时的水体浓度。<span id="warning-footnote" hidden></span></p>
+        <p id="warning-lines" class="result-note" hidden>0.1 线和 1.0 线分别对应预测值首次达到或超过参考值 10% 和 100% 时的水体浓度。<span id="warning-footnote" hidden></span></p>
       </section>
       <section id="prediction-block" class="risk-block">
         <header class="risk-block-heading"><h2 id="prediction-heading">风险评估</h2><p>肌肉浓度、膳食暴露与适用的残留限量筛查</p></header>
@@ -526,6 +526,6 @@
   ]
 }
 </script>
-  <script src="/static/screen.js?v=results4" defer></script>
+  <script src="/static/screen.js?v=thresholds1" defer></script>
 </body>
 </html>

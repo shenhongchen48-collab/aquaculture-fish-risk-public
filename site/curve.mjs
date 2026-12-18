@@ -60,16 +60,27 @@ export function curveFromSteps(cuts, jumps, factors) {
   };
 }
 
-function firstCrossing(boundaries, slopes, target, atUpper) {
-  if (slopes[0] * boundaries[0] > target) {
-    return [null, "训练范围下界已超过该线，首次越线位置无法确定"];
-  }
+// The forest gives a constant BAF between water splits. The resulting ratio
+// is linear on each piece, but it can jump in either direction at a split.
+function firstCrossing(boundaries, slopes, target, ratioAt) {
   for (let i = 0; i < slopes.length; i++) {
-    const x = Math.max(boundaries[i], target / slopes[i]);
-    if (x < boundaries[i + 1]) return [x, ""];
+    const end = boundaries[i + 1];
+    const candidate = Math.max(boundaries[i], target / slopes[i]);
+    const pad = 32 * Number.EPSILON;
+    if (!Number.isFinite(candidate) || candidate > end * (1 + pad)) continue;
+    // A split can still route to its left leaf at the exact upper endpoint.
+    // Inspect adjacent float64 values at ties, using the forward model as arbiter.
+    const start = Math.min(candidate, end * (1 - pad));
+    if (ratioAt(start) >= target) return start;
+    const value = new Float64Array([start]);
+    const bits = new BigUint64Array(value.buffer);
+    const stop = Math.min(candidate, end) * (1 + pad);
+    while (value[0] < stop) {
+      bits[0] += 1n;
+      if (ratioAt(value[0]) >= target) return value[0];
+    }
   }
-  if (atUpper >= target) return [boundaries[boundaries.length - 1], ""];
-  return [null, "训练范围内未到达该线"];
+  throw new RangeError("无法在模型曲线上定位预警线");
 }
 
 export function level(value) {
@@ -78,7 +89,7 @@ export function level(value) {
   return value <= 1 ? "提前预警" : "超过筛查参考值";
 }
 
-export function waterWarning(id, label, kind, weights, denominator, water, bounds, curveFor) {
+export function waterWarning(id, label, kind, weights, denominator, water, bounds, curveFor, entered = new Set(Object.keys(water))) {
   const members = Object.keys(weights);
   const missing = members.filter(c => !Object.hasOwn(water, c));
   const complete = missing.length === 0;
@@ -86,7 +97,7 @@ export function waterWarning(id, label, kind, weights, denominator, water, bound
   const result = {
     id, label, kind, members, water_total: total,
     threshold_01: null, threshold_1: null, ratio: null, level: level(null),
-    lower: null, upper: null, note: "",
+    lower: null, upper: null, extrapolated: [], note: "",
   };
   if (denominator === null) {
     result.note = "当前摄食量为零，水体健康阈值不适用";
@@ -101,51 +112,50 @@ export function waterWarning(id, label, kind, weights, denominator, water, bound
     result.ratio = dose / denominator;
     result.level = level(result.ratio);
   }
-  if (members.length > 1 && (!complete || total === 0)) {
-    result.note = !complete ? "水体缺项：" + missing.join("、") : "各成员水体均为零，缺少反推所需的混合比例";
+  // An explicit single member determines the direction even at zero water.
+  // With multiple members, never invent proportions from muscle measurements.
+  const provided = members.filter(c => entered.has(c));
+  let parts;
+  if (members.length === 1 || provided.length === 1) {
+    const c = members.length === 1 ? members[0] : provided[0];
+    parts = [{ c, p: 1, weight: weights[c] }];
+  } else if (complete && total > 0) {
+    parts = members.filter(c => water[c] > 0).map(c => ({ c, p: water[c] / total, weight: weights[c] }));
+  } else {
+    result.note = "缺少组合水浓度配比";
     return result;
   }
-  const parts = members.filter(c => members.length === 1 || water[c] > 0).map(c => ({
-    c, p: members.length === 1 ? 1 : water[c] / total, weight: weights[c],
-  }));
+
+  // Bounds describe the observed freshwater domain, never the search domain.
   const lower = Math.max(...parts.map(({ c, p }) => bounds[c][0] / p));
   const upper = Math.min(...parts.map(({ c, p }) => bounds[c][1] / p));
-  if (lower >= upper) {
-    result.note = "按当前组成，各活跃成员的训练水浓度范围无共同区间";
-    return result;
+  if (lower <= upper) { result.lower = lower; result.upper = upper; }
+  for (const t of parts) {
+    t.curve = curveFor(t.c);
+    t.i = 0;
+    t.next = t.curve.jumps.length ? t.curve.jumps[0] / t.p : Infinity;
   }
-  result.lower = lower; result.upper = upper;
-  for (const part of parts) {
-    part.curve = curveFor(part.c);
-  }
-  // Merge already sorted curves. The common one-chemical case simply visits
-  // each step in the source curve once. No numerical threshold grid is used.
-  const boundaries = [lower], slopes = [];
-  for (const part of parts) {
-    const { jumps } = part.curve;
-    let i = 0;
-    while (i < jumps.length && jumps[i] / part.p <= lower) i++;
-    part.i = i;
-    part.next = i < jumps.length ? jumps[i] / part.p : Infinity;
-  }
-  let start = lower;
-  const scale = 1000 * denominator;
-  while (start < upper) {
-    let end = upper, raw = 0;
+  const ratioAt = x => {
+    let dose = 0;
+    for (const t of parts) {
+      const w = x * t.p;
+      dose += w * t.curve.at(w) / 1000 * t.weight;
+    }
+    return dose / denominator;
+  };
+
+  // Merge every positive split. The first and last pieces extend to 0 and
+  // infinity respectively, even if the training ranges do not overlap.
+  const boundaries = [0], slopes = [];
+  while (true) {
+    let end = Infinity, raw = 0;
     for (const t of parts) {
       end = Math.min(end, t.next);
       raw += t.p * t.weight * t.curve.factors[t.i];
     }
-    // Near-coincident knots can round their geometric midpoint back to one
-    // endpoint. Match sklearn float32 tie handling there with the exact lookup.
-    if (end - start <= 2e-13 * end) {
-      const mid = Math.sqrt(start * end);
-      raw = 0;
-      for (const t of parts) raw += t.p * t.weight * t.curve.at(t.p * mid);
-    }
-    slopes.push(raw / scale);
+    slopes.push(raw / (1000 * denominator));
     boundaries.push(end);
-    start = end;
+    if (end === Infinity) break;
     for (const t of parts) {
       if (t.next === end) {
         t.i++;
@@ -153,16 +163,14 @@ export function waterWarning(id, label, kind, weights, denominator, water, bound
       }
     }
   }
-  const notes = [];
-  const atUpper = parts.reduce((s, t) => s + t.p * t.weight * t.curve.at(t.p * upper), 0) * upper / scale;
+
   for (const [target, field] of [[0.1, "threshold_01"], [1, "threshold_1"]]) {
-    const [threshold, reason] = firstCrossing(boundaries, slopes, target, atUpper);
-    result[field] = threshold;
-    if (reason) notes.push(target + " 线：" + reason);
+    const x = firstCrossing(boundaries, slopes, target, ratioAt);
+    result[field] = x;
+    if (x < lower || x > upper) result.extrapolated.push(target.toFixed(1));
   }
-  if (total !== null && total > 0 && (total < lower || total > upper)) {
-    notes.push("当前水浓度超出反推区间");
-  }
-  result.note = notes.join("；") || "固定组内组成，取训练范围内第一次达到筛查线的总水浓度";
+  result.note = result.extrapolated.length
+    ? result.extrapolated.join("、") + " 线为淡水训练范围外的模型外推值"
+    : "按当前配比首次达到或超过参考比例的水体浓度";
   return result;
 }

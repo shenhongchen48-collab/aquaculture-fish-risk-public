@@ -242,7 +242,7 @@ export function predict(payload) {
   const { rows, used, bounds } = chemicalRows(fish, water, measured, active, body, intake, curveFor, assumed);
   const results = [], residue = [], warnings = [];
   const addWarning = (key, label, kind, weights, denominator) =>
-    warnings.push(waterWarning(key, label, kind, weights, denominator, water, bounds, curveFor));
+    warnings.push(waterWarning(key, label, kind, weights, denominator, water, bounds, curveFor, entered));
   for (const ref of selected) {
     const { id, weights } = ref;
     const { members, mass, missing } = aggregate(weights, used);

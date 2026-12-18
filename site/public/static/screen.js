@@ -361,6 +361,16 @@ function buildPayload() {
   return data;
 }
 
+function thresholdCell(row, field, line) {
+  const x = row[field];
+  if (!Number.isFinite(x)) return "—";
+  const value = node("span", Number(x.toPrecision(6)));
+  const extrapolated = row.extrapolated?.includes(line);
+  if (extrapolated) value.append(node("sup", "*"));
+  value.title = x + " ng/L" + (extrapolated ? "（超出淡水训练范围）" : "");
+  return value;
+}
+
 function levelBadge(level, ratio) {
   let style = "tag-neutral";
   if (Number.isFinite(ratio)) style = ratio > 1 ? "exceeds" : ratio > 0.1 ? "attention" : "lower";
@@ -395,13 +405,14 @@ function renderResults(raw, payload) {
     ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "预测值 ÷ 参考值", "预警状态"],
     waterWarnings.map(row => [
       row.kind === "residue" ? row.label : row.label + " · 膳食",
-      formatNumber(row.water_total), formatNumber(row.threshold_01), formatNumber(row.threshold_1),
+      formatNumber(row.water_total), thresholdCell(row, "threshold_01", "0.1"), thresholdCell(row, "threshold_1", "1.0"),
       formatPercent(row.ratio), levelBadge(row.level, row.ratio),
     ]),
     "本次录入的物质没有适用的水体预警项目。");
   byId("warning-lines").hidden = !waterWarnings.length;
   const hints = [];
-  if (waterWarnings.some(row => row.members.length > 1)) hints.push("组合按当前配比计算，显示水体总浓度。");
+  if (waterWarnings.some(row => row.extrapolated?.length)) hints.push("* 为模型外推值。");
+  if (waterWarnings.some(row => row.members.length > 1 && row.threshold_01 != null)) hints.push("组合按当前配比计算，显示水体总浓度。");
   if (waterWarnings.some(row => [row.water_total, row.threshold_01, row.threshold_1, row.ratio].some(v => v == null))) {
     hints.push("“—”表示无法确定。");
   }

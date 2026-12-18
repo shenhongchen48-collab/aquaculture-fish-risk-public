@@ -85,6 +85,9 @@ export function makeCsv(payload, result) {
     }
   }
   write();
+  for (const row of reported.warnings) {
+    if (row.extrapolated?.length) write("说明", row.label, row.note);
+  }
   for (const message of result.messages) write("说明", message);
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
