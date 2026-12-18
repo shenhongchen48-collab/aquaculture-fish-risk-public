@@ -11,6 +11,7 @@ const residueConfig = catalog.residue_config;
 const residueKeys = [...(catalog.references.PFAS4?.members || []), "SUM"];
 const referenceFields = new Map();
 const residueFields = new Map();
+const editedRecordFields = new Set();
 const groupNames = { PFAS: "全氟和多氟烷基物质", PAEs: "邻苯二甲酸酯", OPEs: "有机磷酸酯", 双酚: "双酚类", 烷基酚: "烷基酚类" };
 let lastPayload = null;
 
@@ -146,6 +147,11 @@ function setupForm() {
   for (const [id, value] of Object.entries(inputOptions.environmentMedians)) {
     byId("param-" + id).defaultValue = String(value);
   }
+  for (const item of catalog.optional_inputs) {
+    if (item.section === "traits" && item.active === false) {
+      byId("param-" + item.id).addEventListener("input", () => editedRecordFields.add(item.id));
+    }
+  }
   fishSelect.addEventListener("change", refreshFish);
   residueSelect.addEventListener("change", refreshResidue);
   groupSelect.addEventListener("change", refreshGroup);
@@ -182,6 +188,7 @@ function refreshGroup() {
 function refreshFish() {
   const example = inputOptions.fishExamples[fishSelect.value];
   const note = byId("fish-note");
+  editedRecordFields.clear();
   note.hidden = !example;
   note.replaceChildren();
   for (const item of catalog.optional_inputs) {
@@ -196,9 +203,10 @@ function refreshFish() {
       const lw = example.lengthWeight;
       const link = sourceLink("FishBase 体长与体重关系", "https://www.fishbase.se/manual/English/fishbasethe_length_weight_table.htm");
       link.title = "FishBase 26.06 · POPLW " + lw.record + " · Ref. " + lw.ref + " · W (g) = " + lw.a + " × L (cm)^" + lw.b;
-      note.append("全长按", link, "估算。", example.proxy || "");
+      note.append("全长按", link, "估算。");
     }
-    note.append("含水率采用模型中位数，以上参数可改填实测值。");
+    note.append("成分示例取自", sourceLink(example.compositionSource, example.compositionUrl), "。");
+    if (example.proxy) note.append(example.proxy);
   }
   refreshResidue();
 }
@@ -253,6 +261,8 @@ function buildPayload() {
   const entered = new Set([...Object.keys(data.water), ...Object.keys(data.measured)]);
   if (!entered.size) throw new Error("请至少填写一种污染物的水体浓度或实测肌肉浓度。");
   for (const item of catalog.optional_inputs) {
+    // Only report protein and fat as sample records when entered by the user.
+    if (item.section === "traits" && item.active === false && !editedRecordFields.has(item.id)) continue;
     const value = readNumber(byId("param-" + item.id), item.label);
     // Preserve the model's native precision when the displayed median is unchanged.
     if (value === inputOptions.environmentMedians[item.id] || value === catalog.trait_defaults[item.id]) continue;
