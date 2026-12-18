@@ -391,14 +391,6 @@ function renderResults(raw, payload) {
     formatNumber(result.body_weight_kg) + " kg · 每日食用 " + formatNumber(result.intake_g_day) + " g";
   byId("warning-block").hidden = !byId("show-warning").checked;
   byId("prediction-block").hidden = !byId("show-prediction").checked;
-  const noPairs = result.rows.filter(row => row.pair_n === 0).map(row => row.id);
-  const outside = result.rows.filter(row => row.water > 0 &&
-    (row.water < row.freshwater_min || row.water > row.freshwater_max)).map(row => row.id);
-  const notes = [];
-  if (noPairs.length) notes.push(result.fish + "与 " + noPairs.join("、") + " 的组合没有直接训练记录。使用这些组合的模型浓度或水体阈值时，按外推结果解释。");
-  if (outside.length) notes.push(outside.join("、") + " 的输入水浓度超出该物质的淡水训练范围。");
-  byId("scope-list").replaceChildren(...notes.map(note => node("li", note)));
-  byId("model-scope").hidden = !notes.length;
   const basis = [];
   if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项比较预测摄入量与健康参考值");
   if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项比较预测肌肉浓度与残留限量");
@@ -456,8 +448,17 @@ function renderResults(raw, payload) {
     ["物质", "BAF（L/kg）", "全部训练水浓度（ng/L）", "淡水训练水浓度（ng/L）", "该物质训练记录", "该鱼种 × 物质训练记录", "适用范围"],
     result.rows.map(row => [row.id, formatNumber(row.baf), interval(row.training_min, row.training_max),
       interval(row.freshwater_min, row.freshwater_max), formatNumber(row.chemical_n), formatNumber(row.pair_n), row.coverage]), "");
-  byId("message-list").replaceChildren(...result.messages.map(message => node("li", message)));
-  byId("result-notes").hidden = !result.messages.length;
+  byId("coverage-details").open = false;
+  const notes = byId("coverage-notes");
+  notes.replaceChildren();
+  for (const message of result.messages) {
+    if (message.includes("单项参考值")) {
+      byId("assessment-output").append(node("p", message, "result-note"));
+    } else {
+      notes.append(node("li", message));
+    }
+  }
+  notes.hidden = !notes.childElementCount;
 }
 
 function idWasOverridden(mapping, id) {

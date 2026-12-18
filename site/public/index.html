@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>养殖鱼新污染物健康风险与残留预警</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23176f6a'/%3E%3Cpath d='M12 34c12-16 28-16 40 0-12 16-28 16-40 0Zm31 0 9-9v18l-9-9Z' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='31' r='2.5' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/screen.css?v=exposure1">
+  <link rel="stylesheet" href="/static/screen.css?v=results3">
 </head>
 <body>
   <main class="page">
@@ -332,9 +332,6 @@
         </div>
       </div>
       <div id="export-error" class="error-box" role="alert"></div>
-      <div id="model-scope" class="warning-panel" hidden>
-        <h3>模型外推提示</h3><ul id="scope-list"></ul>
-      </div>
       <section id="warning-block" class="risk-block">
         <header class="risk-block-heading">
           <h2>风险预警</h2>
@@ -381,12 +378,12 @@
           </div>
         </section>
         <section id="residue-results" hidden><h3>PFAS 可食肌肉残留筛查</h3><div id="residue-output"></div></section>
-        <details class="result-details">
+        <details id="coverage-details" class="result-details">
           <summary>模型和训练覆盖详情</summary>
           <div id="coverage-output"></div>
+          <ul id="coverage-notes" class="result-note" hidden></ul>
         </details>
       </section>
-      <div id="result-notes" class="warning-panel" hidden><h3>解释与复核提示</h3><ul id="message-list"></ul></div>
     </section>
     <p class="footer">养殖鱼新污染物风险科研筛查系统 · 预测为鱼体湿重浓度，实测为可食肌肉湿重浓度</p>
   </main>
@@ -559,6 +556,6 @@
   ]
 }
 </script>
-  <script src="/static/screen.js?v=exposure1" defer></script>
+  <script src="/static/screen.js?v=results3" defer></script>
 </body>
 </html>

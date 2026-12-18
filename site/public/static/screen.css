@@ -521,29 +521,6 @@
     .tag-edge { color: #814a16; background: var(--orange-soft); }
     .tag-outside { color: var(--red); background: var(--red-soft); }
 
-    .warning-panel {
-      margin: 16px 25px 25px;
-      padding: 16px 18px;
-      border: 1px solid #efd0a8;
-      border-radius: 13px;
-      background: #fff8ed;
-    }
-
-    .warning-panel h3 {
-      margin: 0 0 8px;
-      color: #764719;
-      font-size: 14px;
-    }
-
-    .warning-panel ul {
-      margin: 0;
-      padding-left: 19px;
-      color: #78552d;
-      font-size: 11px;
-    }
-
-    .warning-panel li + li { margin-top: 5px; }
-
     .error-box {
       display: none;
       margin: 0 25px 22px;
@@ -582,7 +559,6 @@
       .action-row p { max-width: none; }
       .summary-grid { padding-left: 17px; padding-right: 17px; }
       .result-table-wrap { padding-left: 17px; padding-right: 17px; }
-      .warning-panel { margin-left: 17px; margin-right: 17px; }
     }
 
     @media (max-width: 480px) {
@@ -939,15 +915,6 @@
 
     .detail-toggle-row { padding: 8px 18px 0; }
 
-    .warning-panel {
-      margin: 12px 18px 17px;
-      padding: 12px 14px;
-      border-radius: 5px;
-    }
-
-    .warning-panel h3 { font-size: 11px; }
-    .warning-panel ul { font-size: 9px; }
-
     .footer {
       margin-top: 12px;
       font-size: 9px;
@@ -1072,7 +1039,7 @@
 .tag.attention { color: #874429; background: #fff0e6; }
 .tag.exceeds { color: #943535; background: #fbe8e6; }
 .tag.lower { color: #235940; background: #e7f3ea; }
-#result-view .warning-panel ul { font-size: 12px; }
+#coverage-notes { padding-left: 18px; font-size: 12px; }
 #export-error { margin: 12px 18px; }
 .field > select { width: 100%; }
 .field input { width: 100%; min-width: 0; }
