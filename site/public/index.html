@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>养殖鱼新污染物健康风险与残留预警</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23176f6a'/%3E%3Cpath d='M12 34c12-16 28-16 40 0-12 16-28 16-40 0Zm31 0 9-9v18l-9-9Z' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='31' r='2.5' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/screen.css?v=results4">
+  <link rel="stylesheet" href="/static/screen.css?v=results5">
 </head>
 <body>
   <main class="page">
@@ -348,24 +348,9 @@
           <p id="edi-guide" class="result-note"><strong>EDI（估算每日摄入量）</strong>指每天通过食用该鱼摄入的污染物量，按每千克体重计算。<span>EDI = 评价所用浓度 × 每日食鱼量 ÷ 人体体重。</span></p>
           <h3>膳食健康风险</h3>
           <div id="assessment-output"></div>
-          <div id="hq-guide" hidden>
-            <p class="result-note"><strong>HQ（危害商）</strong> = 摄入量 ÷ 同期健康参考值。<span id="hq-basis"></span></p>
-            <dl class="hq-interpretation">
-              <div>
-                <dt>HQ &lt; 1</dt>
-                <dd>摄入量低于健康参考值。按当前食鱼量估算，非致癌风险通常较低。</dd>
-              </div>
-              <div>
-                <dt>HQ = 1</dt>
-                <dd>摄入量刚好达到健康参考值，尚未超过。</dd>
-              </div>
-              <div>
-                <dt>HQ &gt; 1</dt>
-                <dd>摄入量超过健康参考值，提示潜在健康风险，需进一步评估。超过参考值不代表一定会损害健康。</dd>
-              </div>
-            </dl>
-            <p class="result-note">本站在 <strong>0.1 &lt; HQ ≤ 1</strong> 时提示“提前预警”，此时摄入量仍未超过健康参考值。</p>
-          </div>
+          <p id="hq-guide" class="result-note" hidden>
+            HQ（危害商）= 摄入量 ÷ 同期健康参考值。<span id="hq-basis"></span><span class="hq-range">HQ &lt; 1</span> 表示低于参考值，非致癌风险通常较低。<span class="hq-range">HQ = 1</span> 表示达到参考值。<span class="hq-range">HQ &gt; 1</span> 表示超过参考值，需进一步评估，不代表一定会损害健康。本站在 <span class="hq-range">0.1 &lt; HQ ≤ 1</span> 时提示“提前预警”。
+          </p>
         </section>
         <section id="residue-results" hidden><h3>PFAS 可食肌肉残留筛查</h3><div id="residue-output"></div></section>
       </section>
