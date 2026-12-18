@@ -28,6 +28,18 @@ function formatNumber(value) {
   return value.toLocaleString("zh-CN", { maximumSignificantDigits: 5, useGrouping: false });
 }
 
+function formatPercent(ratio) {
+  if (!Number.isFinite(ratio)) return "—";
+  const percent = ratio * 100;
+  if (percent > 0 && percent < 0.01) return "<0.01%";
+  const rounded = Number(percent.toFixed(2));
+  // Do not round a value across a warning boundary in the displayed percentage.
+  if ((rounded === 10 || rounded === 100) && ratio !== rounded / 100) {
+    return (ratio > rounded / 100 ? ">" : "<") + rounded + "%";
+  }
+  return rounded + "%";
+}
+
 function buildTable(container, headers, records, emptyMessage) {
   container.replaceChildren();
   if (!records.length) {
@@ -47,6 +59,7 @@ function buildTable(container, headers, records, emptyMessage) {
     const row = body.insertRow();
     for (const value of values) {
       const cell = row.insertCell();
+      if (container.id === "water-warning") cell.dataset.label = headers[cell.cellIndex];
       if (value instanceof Node) cell.append(value);
       else cell.textContent = value ?? "—";
     }
@@ -375,14 +388,27 @@ function renderResults(raw, payload) {
   if (outside.length) notes.push(outside.join("、") + " 的输入水浓度超出该物质的淡水训练范围。");
   byId("scope-list").replaceChildren(...notes.map(note => node("li", note)));
   byId("model-scope").hidden = !notes.length;
+  const basis = [];
+  if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项显示预测摄入量占健康参考值的比例");
+  if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项显示预测肌肉浓度占残留限量的比例");
+  byId("warning-basis").textContent = basis.length ? basis.join("，") + "。" : "";
+  byId("warning-basis").hidden = !basis.length;
   buildTable(byId("water-warning"),
-    ["评价对象", "输入水浓度¹（ng/L）", "0.1 线（ng/L）", "1.0 线（ng/L）", "模型估计占比", "预警状态", "反推区间（ng/L）及说明"],
-    waterWarnings.map(row => [row.kind === "residue" ? row.label : row.label + " · 膳食", formatNumber(row.water_total),
-      formatNumber(row.threshold_01), formatNumber(row.threshold_1), formatNumber(row.ratio), levelBadge(row.level, row.ratio),
-      [interval(row.lower, row.upper), row.note].filter(Boolean).join("　")]),
+    ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "占参考值的比例", "预警状态"],
+    waterWarnings.map(row => [
+      row.kind === "residue" ? row.label : row.label + " · 膳食",
+      formatNumber(row.water_total), formatNumber(row.threshold_01), formatNumber(row.threshold_1),
+      formatPercent(row.ratio), levelBadge(row.level, row.ratio),
+    ]),
     "本次录入的物质没有适用的水体预警项目。");
-  if (waterWarnings.length) byId("water-warning").append(node("p",
-    "¹ 单项显示该物质浓度，组合显示成员水浓度合计。0.1 为项目提前预警线，1.0 对应筛查参考值。", "result-note"));
+  byId("warning-lines").hidden = !waterWarnings.length;
+  const hints = [];
+  if (waterWarnings.some(row => row.members.length > 1)) hints.push("组合按当前组分比例计算，表中显示水体总浓度。");
+  if (waterWarnings.some(row => [row.water_total, row.threshold_01, row.threshold_1, row.ratio].some(v => v == null))) {
+    hints.push("“—”表示当前条件下无法确定该值。");
+  }
+  byId("warning-footnote").textContent = hints.join("");
+  byId("warning-footnote").hidden = !hints.length;
 
   buildTable(byId("concentration-output"),
     ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI［ng/(kg 体重·日)］"],
@@ -407,7 +433,7 @@ function renderResults(raw, payload) {
   if (result.residue.length) {
     buildTable(byId("residue-output"), ["物质", "肌肉浓度（μg/kg 湿重）", "残留限量（μg/kg 湿重）", "限量占比", "筛查结果", "待补组分"],
       result.residue.map(row => [row.label, formatNumber(row.concentration), formatNumber(row.limit) +
-        (idWasOverridden(payload.residue_limits, row.id) ? "（自定义）" : ""), formatNumber(row.ratio),
+        (idWasOverridden(payload.residue_limits, row.id) ? "（自定义）" : ""), formatPercent(row.ratio),
         levelBadge(row.level, row.ratio), row.missing?.length ? row.missing.join("、") : "—"]), "");
     const cfg = residueConfig.categories[result.residue_category];
     byId("residue-output").append(node("p", [cfg?.label, residueConfig.reference_version, residueConfig.scope].filter(Boolean).join("　"), "result-note"));

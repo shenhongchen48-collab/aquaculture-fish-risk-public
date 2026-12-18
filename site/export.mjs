@@ -19,10 +19,9 @@ const sections = [
   ]],
   ["水体风险预警", "warnings", [
     ["label", "评价对象"], ["kind", "评价类型"], ["members", "已填物质"],
-    ["water_total", "当前组分水体总浓度（ng/L）"], ["threshold_01", "提前预警线（ng/L）"],
-    ["threshold_1", "筛查阈值（ng/L）"], ["ratio", "当前水体对应的评价比值"],
-    ["lower", "搜索下界（ng/L）"], ["upper", "搜索上界（ng/L）"],
-    ["level", "结果"], ["note", "范围与解释"],
+    ["water_total", "输入水浓度（ng/L）"], ["threshold_01", "0.1 提前预警线（达到参考值的 10%，ng/L）"],
+    ["threshold_1", "1.0 筛查线（达到参考值的 100%，ng/L）"], ["ratio", "占参考值的比例"],
+    ["level", "预警状态"],
   ]],
   ["PFAS 残留筛查", "residue", [
     ["label", "评价对象"], ["limit", "参照限量（μg/kg 湿重）"],
@@ -76,8 +75,13 @@ export function makeCsv(payload, result) {
     write(label);
     write(...columns.map(([, title]) => title));
     for (const row of reported[key]) {
-      write(...columns.map(([field]) => field === "members"
-        ? row.members.filter(id => entered.has(id)) : row[field]));
+      write(...columns.map(([field]) => {
+        if (field === "members") return row.members.filter(id => entered.has(id));
+        if (field === "ratio" && Number.isFinite(row.ratio)) {
+          return Number((row.ratio * 100).toPrecision(14)) + "%";
+        }
+        return row[field];
+      }));
     }
   }
   write();
