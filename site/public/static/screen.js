@@ -255,7 +255,7 @@ function refreshResidue() {
   residueConfig.reference_version = standard?.source || "自定义肌肉残留限量";
   note.replaceChildren();
   if (standard) {
-    note.append(sourceLink(standard.source, standard.url), "。所列法规对本站养殖鱼的限量相同，均按可食肌肉湿重计。");
+    note.append(sourceLink(standard.source, standard.url), "。按可食肌肉湿重计。");
   } else {
     note.append("按可食肌肉湿重填写限量。各项以所选鱼种的欧盟限量为初始值，可分别修改。");
   }
@@ -297,6 +297,14 @@ function buildPayload() {
   }
   const entered = new Set([...Object.keys(data.water), ...Object.keys(data.measured)]);
   if (!entered.size) throw new Error("请至少填写一种污染物的水体浓度或实测肌肉浓度。");
+  // A missing muscle measurement must never override a model prediction.
+  data.zero_filled = [];
+  for (const { id } of visibleChemicals()) {
+    if (!entered.has(id)) {
+      data.water[id] = 0;
+      data.zero_filled.push(id);
+    }
+  }
   for (const item of catalog.optional_inputs) {
     const value = readNumber(byId("param-" + item.id), item.label);
     // Preserve the model's native precision when the displayed median is unchanged.
@@ -306,15 +314,6 @@ function buildPayload() {
   for (const [id, field] of referenceFields) {
     if (field.select.disabled) continue;
     const chosen = field.selected();
-    if (chosen?.target && !entered.has(chosen.target)) {
-      throw new Error("已选择 " + chosen.target + " 单项评价，请填写该物质的水体或实测肌肉浓度，或切换参考标准。");
-    }
-    if (!chosen.target && !catalog.references[id].members.some(member => entered.has(member))) {
-      if (id === "DBP_DEHP" && (chosen.custom || entered.has("DMP"))) {
-        throw new Error("组合评价需要 DBP 和 DEHP 浓度，请补充数据或选择已录入物质的单项标准。");
-      }
-      continue;
-    }
     if (chosen.custom) {
       const subject = chosen.target || catalog.references[id].label;
       const value = readNumber(field.input, subject + "参考值", true);
@@ -324,7 +323,7 @@ function buildPayload() {
       data.reference_choices[id] = chosen.code;
     }
   }
-  if (catalog.references.PFAS4?.members.some(id => entered.has(id))) {
+  if (!residueSelect.disabled) {
     data.residue_category = "auto";
     if (residueSelect.value === "custom") {
       for (const [id, field] of residueFields) {
@@ -359,10 +358,12 @@ function renderResults(result, payload) {
     formatNumber(result.body_weight_kg) + " kg · 每日食用 " + formatNumber(result.intake_g_day) + " g";
   byId("warning-block").hidden = !byId("show-warning").checked;
   byId("prediction-block").hidden = !byId("show-prediction").checked;
-  const noPairs = result.rows.filter(row => row.pair_n === 0).map(row => row.id);
+  const noPairs = result.rows.filter(row => !row.zero_filled && row.pair_n === 0).map(row => row.id);
   const outside = result.rows.filter(row => row.water > 0 &&
     (row.water < row.freshwater_min || row.water > row.freshwater_max)).map(row => row.id);
   const notes = [];
+  const assumed = result.rows.filter(row => row.zero_filled).map(row => row.id);
+  if (assumed.length) notes.push(assumed.join("、") + " 未填写，按 0 计算。");
   if (noPairs.length) notes.push(result.fish + "与 " + noPairs.join("、") + " 的组合没有直接训练记录。使用这些组合的模型浓度或水体阈值时，按外推结果解释。");
   if (outside.length) notes.push(outside.join("、") + " 的输入水浓度超出该物质的淡水训练范围。");
   byId("scope-list").replaceChildren(...notes.map(note => node("li", note)));
@@ -379,7 +380,7 @@ function renderResults(result, payload) {
   buildTable(byId("concentration-output"),
     ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI［ng/(kg 体重·日)］"],
     result.rows.map(row => [row.id, formatNumber(row.water), formatNumber(row.predicted), formatNumber(row.measured), formatNumber(row.used),
-      node("span", row.source, "tag " + (row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
+      node("span", row.source, "tag " + (row.zero_filled ? "tag-neutral" : row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
     "暂无可报告的浓度。");
   buildTable(byId("assessment-output"),
     ["评价对象", "每日摄入量¹", "参考值及单位", "HQ", "筛查结果", "说明"],

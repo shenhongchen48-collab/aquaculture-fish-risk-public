@@ -92,11 +92,34 @@ function curveProvider(fish, settings) {
   };
 }
 
-function sourceNote(keys, measured, used) {
+// Keep assumed zeros distinct from explicit zeros and from measured muscle.
+function completeGroups(payload, water, measured) {
+  const marked = has(payload, "zero_filled") ? payload.zero_filled : [];
+  if (!Array.isArray(marked) || marked.some(id => typeof id !== "string" ||
+      !has(water, id) || water[id] !== 0 || has(measured, id))) {
+    throw new InputError("补零标记与浓度不符");
+  }
+  const assumed = new Set(marked);
+  const entered = new Set([...Object.keys(water), ...Object.keys(measured)].filter(id => !assumed.has(id)));
+  if (!entered.size) throw new InputError("请至少填写一种物质的水浓度或实测肌肉浓度");
+  const groups = new Set(catalog.chemicals.filter(c => entered.has(c.id)).map(c => c.group));
+  const active = new Set(catalog.chemicals.filter(c => groups.has(c.group)).map(c => c.id));
+  if (marked.some(id => !active.has(id))) throw new InputError("补零物质超出当前组合");
+  for (const id of active) {
+    if (entered.has(id)) continue;
+    water[id] = 0;
+    assumed.add(id);
+  }
+  return { entered, active, assumed };
+}
+
+function sourceNote(keys, measured, used, assumed) {
   const measuredUsed = keys.some(c => has(measured, c));
-  const estimatedUsed = keys.some(c => has(used, c) && !has(measured, c));
-  if (measuredUsed && estimatedUsed) return "实测肌肉与模型估计混合";
-  return measuredUsed ? "实测肌肉" : "模型估计鱼体湿重";
+  const estimatedUsed = keys.some(c => has(used, c) && !has(measured, c) && !assumed.has(c));
+  if (!measuredUsed && !estimatedUsed) return "未填按 0";
+  const source = measuredUsed && estimatedUsed ? "实测肌肉与模型估计混合" :
+    measuredUsed ? "实测肌肉" : "模型估计鱼体湿重";
+  return source + (keys.some(id => assumed.has(id)) ? "，未填按 0" : "");
 }
 
 function aggregate(weights, values) {
@@ -108,7 +131,7 @@ function aggregate(weights, values) {
   };
 }
 
-function selectedAssessments(payload, active) {
+function selectedAssessments(payload, active, entered) {
   const keys = Object.keys(assessments);
   const targets = Object.fromEntries(keys.map(key => [
     key, [...new Set(references[key].alternatives.map(option => option.target).filter(Boolean))],
@@ -130,8 +153,8 @@ function selectedAssessments(payload, active) {
     if (has(selected, slot)) {
       option = ref.alternatives.find(item => item.code === selected[slot]);
       if (!option) throw new InputError("不支持该健康参考标准");
-    } else if (!key && slot === "DBP_DEHP" && active.has("DMP") &&
-               !["DBP", "DEHP", "DEP"].some(id => active.has(id))) {
+    } else if (!key && slot === "DBP_DEHP" && !has(payload, "zero_filled") && entered.has("DMP") &&
+               !["DBP", "DEHP", "DEP"].some(id => entered.has(id))) {
       option = ref.alternatives.find(item => item.code === "dmp-epa15");
     }
     const target = single || option?.target;
@@ -168,7 +191,7 @@ function limitsFor(payload, fish) {
   return { category, limits };
 }
 
-function chemicalRows(fish, water, measured, active, body, intake, curveFor) {
+function chemicalRows(fish, water, measured, active, body, intake, curveFor, assumed) {
   const used = {}, bounds = {}, rows = [];
   for (const { id, name, group } of catalog.chemicals) {
     const cv = coverageData[fish][id];
@@ -182,14 +205,15 @@ function chemicalRows(fish, water, measured, active, body, intake, curveFor) {
     used[id] = measured[id] ?? predicted;
     const pairCount = Number(cv.training_fish_chemical_records);
     let scope;
-    if (w === null) scope = "仅录入实测肌肉";
+    if (assumed.has(id)) scope = "未填写浓度，按 0 计算";
+    else if (w === null) scope = "仅录入实测肌肉";
     else if (w === 0) scope = "录入水浓度为零，按零水情景折算";
     else if (w < lo || w > hi) scope = "水浓度超出该物质的全部训练范围";
     else if (w < freshLo || w > freshHi) scope = "水浓度超出该物质的淡水训练范围";
     else scope = "水浓度在该物质淡水训练范围内";
     if (!pairCount) scope += "；该鱼种与物质组合缺少直接训练记录";
     rows.push({ id, name, group, water: w, predicted, measured: measured[id] ?? null, used: used[id],
-      source: sourceNote([id], measured, used), edi: used[id] * intake / body, baf, coverage: scope,
+      zero_filled: assumed.has(id), source: sourceNote([id], measured, used, assumed), edi: used[id] * intake / body, baf, coverage: scope,
       training_min: lo, training_max: hi, freshwater_min: freshLo, freshwater_max: freshHi,
       pair_n: pairCount, chemical_n: Number(cv.training_chemical_records) });
   }
@@ -203,8 +227,7 @@ export function predict(payload) {
   const ids = catalog.chemicals.map(c => c.id);
   const water = concentrations(payload, "water", ids);
   const measured = concentrations(payload, "measured", ids);
-  const active = new Set([...Object.keys(water), ...Object.keys(measured)]);
-  if (!active.size) throw new InputError("请至少填写一种物质的水浓度或实测肌肉浓度");
+  const { entered, active, assumed } = completeGroups(payload, water, measured);
   const body = number(has(payload, "body_weight_kg") ? payload.body_weight_kg : catalog.defaults.body_weight_kg,
     "体重", 1e-9, 1000, true);
   const intake = number(has(payload, "intake_g_day") ? payload.intake_g_day : catalog.defaults.intake_g_day,
@@ -213,10 +236,10 @@ export function predict(payload) {
     throw new InputError("请提供有效的体重和日摄食量");
   }
   const { options, settings } = optionsFor(payload);
-  const selected = selectedAssessments(payload, active);
+  const selected = selectedAssessments(payload, active, entered);
   const { category, limits } = limitsFor(payload, fish);
   const curveFor = curveProvider(fish, settings);
-  const { rows, used, bounds } = chemicalRows(fish, water, measured, active, body, intake, curveFor);
+  const { rows, used, bounds } = chemicalRows(fish, water, measured, active, body, intake, curveFor, assumed);
   const results = [], residue = [], warnings = [];
   const addWarning = (key, label, kind, weights, denominator) =>
     warnings.push(waterWarning(key, label, kind, weights, denominator, water, bounds, curveFor));
@@ -226,7 +249,7 @@ export function predict(payload) {
     const edi = mass === null ? null : mass * intake / body;
     const dailyRef = id === "PFAS4" ? ref.value / 7 : ref.value;
     const hq = edi === null ? null : edi / dailyRef;
-    const note = missing.length ? "缺少" + missing.join("、") + "的水浓度或实测肌肉浓度" : sourceNote(members, measured, used);
+    const note = missing.length ? "缺少" + missing.join("、") + "的水浓度或实测肌肉浓度" : sourceNote(members, measured, used, assumed);
     results.push({ id, label: ref.label, members, reference: ref.value, unit: ref.unit, source: ref.source, url: ref.url, edi,
       weekly_intake: id === "PFAS4" && edi !== null ? edi * 7 : null, hq, level: level(hq), note, missing, scope: ref.scope });
     addWarning(id, ref.label, "health", weights, intake > 0 ? dailyRef * body / intake : null);
@@ -238,7 +261,7 @@ export function predict(payload) {
     const weights = unitWeights(members);
     const { mass, missing } = aggregate(weights, used);
     const ratio = missing.length ? null : mass / limits[id];
-    const source = sourceNote(members, measured, used);
+    const source = sourceNote(members, measured, used, assumed);
     const note = missing.length ? "缺少" + missing.join("、") + "的浓度" : source;
     residue.push({ id, label, limit: limits[id], concentration: mass, ratio, missing, level: level(ratio), source, note });
     addWarning(id, label, "residue", weights, limits[id]);
@@ -248,9 +271,9 @@ export function predict(payload) {
   if (scope) messages.push(scope);
   if (active.has("NP")) messages.push("NP 按技术品支链混合物估计，理化性质采用训练模型填补。其健康参考值用于补充情景。");
   for (const id of ["DMP", "DEP"]) {
-    if (active.has(id) && !results.some(r => r.id === id)) messages.push("选择 " + id + " 单项参考值后可计算其危害商。");
+    if (entered.has(id) && !results.some(r => r.id === id)) messages.push("选择 " + id + " 单项参考值后可计算其危害商。");
   }
-  if (rows.some(r => r.predicted !== null)) messages.push("浓度预测对应鱼体湿重。应用于可食肌肉需假设组织具有代表性。");
+  if (rows.some(r => !r.zero_filled && r.predicted !== null)) messages.push("浓度预测对应鱼体湿重。应用于可食肌肉需假设组织具有代表性。");
   return { fish, body_weight_kg: body, intake_g_day: intake, rows, assessments: results, residue, warnings,
     messages, residue_category: category, options };
 }

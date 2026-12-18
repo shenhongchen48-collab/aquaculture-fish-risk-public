@@ -5,7 +5,7 @@
     "unit": "ng/kg 体重/周",
     "source": "EFSA（2020）四种 PFAS 合计 TWI",
     "url": "https://www.efsa.europa.eu/en/efsajournal/pub/6223",
-    "scope": "按 PFOA、PFOS、PFNA、PFHxS 四项合计评价，需填齐四项。不用于婴儿摄入量评价。",
+    "scope": "按 PFOA、PFOS、PFNA、PFHxS 四项合计评价。不用于婴儿摄入量评价。",
     "alternatives": [
       {
         "code": "pfoa-us",
@@ -165,7 +165,7 @@
     "unit": "ng DEHP 当量/kg 体重/天",
     "source": "EFSA（2019）暂定组 TDI（DEHP 当量）",
     "url": "https://www.efsa.europa.eu/en/efsajournal/pub/5838",
-    "scope": "按 5 × DBP + DEHP 计算 DEHP 当量，需填齐两项。本站仅计入原评估组中的这两种物质。",
+    "scope": "按 5 × DBP + DEHP 计算 DEHP 当量。本站仅计入原评估组中的这两种物质。",
     "alternatives": [
       {
         "code": "dbp-efsa",
