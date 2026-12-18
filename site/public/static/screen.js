@@ -88,39 +88,59 @@ function addStandards(select, standards) {
 }
 
 function addReference(id, ref) {
-  const choices = [
-    { name: ref.source, value: ref.value, url: ref.url, scope: ref.scope },
-    ...(inputOptions.healthAlternatives[id] || []),
-  ];
+  const choices = [{ name: ref.source, value: ref.value, url: ref.url, scope: ref.scope }, ...ref.alternatives];
   const row = node("div", null, "reference-row");
   const selector = node("div", null, "field");
-  const label = node("label", ref.label + " · 参考标准");
+  const family = { PFAS4: "PFAS", DBP_DEHP: "邻苯二甲酸酯" }[id];
+  const label = node("label", (family || ref.label) + " · 参考标准");
   const select = node("select");
   select.id = "standard-" + id;
   label.htmlFor = select.id;
-  addStandards(select, choices);
+  const groups = new Map();
+  for (const [index, choice] of choices.entries()) {
+    const option = new Option((choice.target ? choice.target + " · " : "") + choice.name, String(index));
+    if (!choice.target) {
+      select.add(option);
+      continue;
+    }
+    if (!groups.has(choice.target)) {
+      const group = node("optgroup");
+      group.label = choice.target + " 单项评价";
+      groups.set(choice.target, group);
+      select.append(group);
+    }
+    groups.get(choice.target).append(option);
+  }
+  select.add(new Option("自定义", "custom"));
   selector.append(label, select);
   const {container, input} = positiveField("ref-" + id, "参考值", ref.unit);
-  input.setAttribute("aria-label", ref.label + "参考值（" + ref.unit + "）");
+  const unit = container.querySelector(".unit");
   const note = node("p", null, "input-note");
   note.setAttribute("aria-live", "polite");
   row.append(selector, container, note);
   byId("reference-inputs").append(row);
+  const selected = () => choices[select.value];
   function refresh() {
-    const choice = choices[select.value];
+    const choice = selected();
+    const subject = choice?.target || ref.label;
+    unit.textContent = choice?.target ? "ng/kg 体重/天" : ref.unit;
+    input.setAttribute("aria-label", subject + "参考值（" + unit.textContent + "）");
     input.readOnly = Boolean(choice);
     if (choice) {
       input.value = String(choice.value);
-      note.replaceChildren(sourceLink("参考依据", choice.url), "　" + choice.scope);
+      const prefix = choice.target ? "仅对 " + choice.target + " 计算膳食危害商和相应的水体预警线。" : "";
+      note.replaceChildren(sourceLink("参考依据", choice.url), "　" + prefix + choice.scope);
     } else {
-      note.textContent = "请按所示单位填写大于零的参考值。";
+      // Do not carry a single-compound daily dose into a group or weekly field.
+      input.value = "";
+      note.textContent = "请为" + ref.label + "填写大于零的参考值，单位为 " + ref.unit + "。";
     }
   }
   select.addEventListener("change", refresh);
-  referenceFields.set(id, {container: row, select, input, refresh});
+  referenceFields.set(id, {container: row, select, input, refresh, selected});
   for (const choice of choices) {
     const li = node("li");
-    li.append(sourceLink(ref.label + " · " + choice.name, choice.url));
+    li.append(sourceLink((choice.target || ref.label) + " · " + choice.name, choice.url));
     byId("reference-sources").append(li);
   }
 }
@@ -177,9 +197,9 @@ function refreshGroup() {
   byId("residue-inputs").hidden = !isPfas;
   residueSelect.disabled = !isPfas;
   for (const field of residueFields.values()) field.input.disabled = !isPfas || !fishSelect.value;
-  byId("reference-note").textContent = visible.has("DMP") || visible.has("DEP")
-    ? "本项目对 DMP 和 DEP 报告浓度及摄入量。DBP 与 DEHP 按 DEHP 当量合并筛查。"
-    : isPfas ? "PFAS4 组参考值按周给出，四项摄入量齐全时计算组危害商。" : "";
+  byId("reference-note").textContent = visible.has("DMP")
+    ? "可选 DBP、DEHP 或 DEP 单项评价。DMP 仅报告浓度和摄入量。"
+    : "";
 }
 
 const compositionIds = ["moisture_pct", "lipid_pct", "protein_pct"];
@@ -237,7 +257,7 @@ function buildPayload() {
     fish: fishSelect.value, water: {}, measured: {}, environment: {}, traits: {},
     body_weight_kg: readNumber(byId("body-weight"), "体重", true),
     intake_g_day: readNumber(byId("intake"), "每日摄入量"),
-    references: {}, residue_limits: {},
+    references: {}, reference_choices: {}, residue_limits: {},
   };
   for (const chem of visibleChemicals()) {
     for (const kind of ["water", "measured"]) {
@@ -254,10 +274,19 @@ function buildPayload() {
     if (value !== null) data[item.section][item.id] = value;
   }
   for (const [id, field] of referenceFields) {
-    if (!catalog.references[id].members.some(id => entered.has(id))) continue;
-    const value = readNumber(field.input, catalog.references[id].label + "参考值", true);
-    if (value === null) throw new Error("请填写" + catalog.references[id].label + "参考值。");
-    if (value !== catalog.references[id].value || field.select.value === "custom") data.references[id] = value;
+    if (field.select.disabled) continue;
+    const chosen = field.selected();
+    if (chosen?.target && !entered.has(chosen.target)) {
+      throw new Error("已选择 " + chosen.target + " 单项评价，请填写该物质的水体或实测肌肉浓度，或切换参考标准。");
+    }
+    if (!chosen?.target && !catalog.references[id].members.some(id => entered.has(id))) continue;
+    if (chosen?.code) {
+      data.reference_choices[id] = chosen.code;
+    } else if (field.select.value === "custom") {
+      const value = readNumber(field.input, catalog.references[id].label + "参考值", true);
+      if (value === null) throw new Error("请填写" + catalog.references[id].label + "参考值。");
+      data.references[id] = value;
+    }
   }
   if (catalog.references.PFAS4?.members.some(id => entered.has(id))) {
     data.residue_category = "auto";
@@ -319,11 +348,11 @@ function renderResults(result, payload) {
   buildTable(byId("assessment-output"),
     ["评价对象", "每日摄入量¹", "参考值及单位", "HQ", "筛查结果", "说明"],
     result.assessments.map(row => [row.label, formatNumber(row.edi),
-      formatNumber(row.reference) + " " + row.unit + (idWasOverridden(payload.references, row.id) ? "（自定义）" : ""),
+      formatNumber(row.reference) + " " + row.unit + (row.source ? "（" + row.source + "）" : ""),
       formatNumber(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
     "所选物质尚无本项目采用的健康参考值，浓度和摄入量见上表。");
   if (result.assessments.length) byId("assessment-output").append(node("p",
-    "¹ 摄入量以 ng/(kg 体重·日) 表示。DBP 与 DEHP 以 DEHP 当量计，PFAS4 按周参考值折算后计算 HQ。", "result-note"));
+    "¹ 摄入量以 ng/(kg 体重·日) 表示。仅在组合评价时，DBP 与 DEHP 按 DEHP 当量合并，四种 PFAS 合计按周换算。", "result-note"));
 
   byId("residue-results").hidden = !result.residue.length;
   if (result.residue.length) {
@@ -343,7 +372,6 @@ function renderResults(result, payload) {
 }
 
 function idWasOverridden(mapping, id) {
-  if (referenceFields.has(id)) return referenceFields.get(id).select.value === "custom";
   return Object.prototype.hasOwnProperty.call(mapping, id);
 }
 

@@ -13,6 +13,7 @@ const sections = [
   ["膳食风险", "assessments", [
     ["label", "评价对象"], ["members", "物质"], ["edi", "日摄入量或当量（ng/kg 体重/天）"],
     ["weekly_intake", "四种 PFAS 合计周摄入量（ng/kg 体重/周）"],
+    ["source", "健康参考依据"], ["url", "参考来源链接"],
     ["reference", "摄入参考值"], ["unit", "参考值单位"], ["hq", "风险商"], ["level", "结果"],
     ["missing", "缺少的物质"], ["scope", "评价范围"], ["note", "说明"],
   ]],

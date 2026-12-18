@@ -1,8 +1,11 @@
 import { catalog, coverageData, defaultSteps, forestInputs } from "./model.mjs";
+import references from "./references.json" with { type: "json" };
 import { buildCurve, curveFromSteps, level, waterWarning } from "./curve.mjs";
 
 export class InputError extends Error {}
-export const metadata = () => catalog;
+export const metadata = () => ({ ...catalog, references: Object.fromEntries(
+  Object.entries(references).map(([id, ref]) => [id, { ...ref, members: Object.keys(assessments[id]) }])
+) });
 
 const PFAS = ["PFOA", "PFOS", "PFNA", "PFHxS"];
 const unitWeights = keys => Object.fromEntries(keys.map(key => [key, 1]));
@@ -105,10 +108,31 @@ function aggregate(weights, values) {
   };
 }
 
-function referenceValues(payload) {
-  const custom = mapping(payload, "references", Object.keys(assessments));
-  return Object.fromEntries(Object.entries(catalog.references).map(([id, ref]) =>
-    [id, number(custom[id], ref.label, 1e-100, 1e12, true) ?? ref.value]));
+function selectedAssessments(payload, active) {
+  const keys = Object.keys(assessments);
+  const custom = mapping(payload, "references", keys);
+  const selected = mapping(payload, "reference_choices", keys);
+  const result = [];
+  for (const [slot, group] of Object.entries(assessments)) {
+    const ref = references[slot];
+    const option = has(selected, slot) ? ref.alternatives.find(item => item.code === selected[slot]) : null;
+    if (has(selected, slot) && !option) throw new InputError("不支持该健康参考标准");
+    const override = number(custom[slot], ref.label, 1e-100, 1e12, true);
+    if (option && override !== null) throw new InputError("同一项目不能同时采用预设和自定义参考值");
+    const target = option?.target;
+    if (target && !active.has(target)) throw new InputError("请提供 " + target + " 的浓度");
+    const weights = target ? { [target]: 1 } : group;
+    if (!Object.keys(weights).some(id => active.has(id))) continue;
+    const isCustom = override !== null;
+    result.push({
+      id: target || slot, label: target ? target + "（单项）" : ref.label, weights,
+      value: override ?? option?.value ?? ref.value, unit: target ? "ng/kg 体重/天" : ref.unit,
+      source: isCustom ? "自定义" : option?.name ?? ref.source,
+      url: isCustom ? "" : option?.url ?? ref.url,
+      scope: isCustom ? "采用用户输入的参考值。" : option?.scope ?? ref.scope,
+    });
+  }
+  return result;
 }
 
 function limitsFor(payload, fish) {
@@ -171,22 +195,21 @@ export function predict(payload) {
     throw new InputError("请提供有效的体重和日摄食量");
   }
   const { options, settings } = optionsFor(payload);
-  const refs = referenceValues(payload);
+  const selected = selectedAssessments(payload, active);
   const { category, limits } = limitsFor(payload, fish);
   const curveFor = curveProvider(fish, settings);
   const { rows, used, bounds } = chemicalRows(fish, water, measured, active, body, intake, curveFor);
   const results = [], residue = [], warnings = [];
   const addWarning = (key, label, kind, weights, denominator) =>
     warnings.push(waterWarning(key, label, kind, weights, denominator, water, bounds, curveFor));
-  for (const [id, weights] of Object.entries(assessments)) {
-    if (!Object.keys(weights).some(c => active.has(c))) continue;
-    const ref = catalog.references[id];
+  for (const ref of selected) {
+    const { id, weights } = ref;
     const { members, mass, missing } = aggregate(weights, used);
     const edi = mass === null ? null : mass * intake / body;
-    const dailyRef = id === "PFAS4" ? refs[id] / 7 : refs[id];
+    const dailyRef = id === "PFAS4" ? ref.value / 7 : ref.value;
     const hq = edi === null ? null : edi / dailyRef;
     const note = missing.length ? "缺少" + missing.join("、") + "的水浓度或实测肌肉浓度" : sourceNote(members, measured, used);
-    results.push({ id, label: ref.label, members, reference: refs[id], unit: ref.unit, edi,
+    results.push({ id, label: ref.label, members, reference: ref.value, unit: ref.unit, source: ref.source, url: ref.url, edi,
       weekly_intake: id === "PFAS4" && edi !== null ? edi * 7 : null, hq, level: level(hq), note, missing, scope: ref.scope });
     addWarning(id, ref.label, "health", weights, intake > 0 ? dailyRef * body / intake : null);
   }
@@ -206,7 +229,8 @@ export function predict(payload) {
   const scope = catalog.fish_details.find(f => f.fish === fish).scope_note;
   if (scope) messages.push(scope);
   if (active.has("NP")) messages.push("NP 按技术品支链混合物估计，理化性质采用训练模型填补。其健康参考值用于补充情景。");
-  if (active.has("DMP") || active.has("DEP")) messages.push("项目对 DMP、DEP 报告鱼体浓度与膳食暴露量，未设单项健康预警线。");
+  if (active.has("DMP")) messages.push("DMP 仅报告浓度和膳食暴露量。");
+  if (active.has("DEP") && !results.some(r => r.id === "DEP")) messages.push("选择 DEP 单项参考值后可计算其危害商。");
   if (rows.some(r => r.predicted !== null)) messages.push("浓度预测对应鱼体湿重。应用于可食肌肉需假设组织具有代表性。");
   return { fish, body_weight_kg: body, intake_g_day: intake, rows, assessments: results, residue, warnings,
     messages, residue_category: category, options };
