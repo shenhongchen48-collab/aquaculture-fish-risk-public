@@ -945,7 +945,6 @@
       .summary-grid { grid-template-columns: 1fr; }
       details.method-card summary small { display: none; }
     }
-      #water-warning { padding-bottom: 12px !important; }
     #muscle-results { padding: 0 24px 4px; }
     #muscle-results h3 { margin: 0 0 10px; }
     #muscle-results .summary-grid { padding: 0; gap: 10px; }
@@ -1021,10 +1020,7 @@
 .source-list li + li { margin-top: 4px; }
 .source-list a { color: #176f8d; }
 .method-copy { margin: 0; color: #4d6478; font-size: 11px; }
-.result-details { margin: 16px 24px 20px; }
-.result-details summary { color: #246a8d; font-weight: 700; cursor: pointer; }
-.result-details[open] summary { margin-bottom: 8px; }
-#water-warning { padding: 16px 24px; }
+#water-warning { padding: 16px 24px 0; }
 #water-warning h3, #muscle-results h3, #residue-results h3 { margin: 12px 0 8px; color: #31495e; font-size: 15px; }
 #muscle-results { padding-top: 8px; }
 .result-table-wrap { padding: 0 0 6px; }
@@ -1039,7 +1035,6 @@
 .tag.attention { color: #874429; background: #fff0e6; }
 .tag.exceeds { color: #943535; background: #fbe8e6; }
 .tag.lower { color: #235940; background: #e7f3ea; }
-#coverage-notes { padding-left: 18px; font-size: 12px; }
 #export-error { margin: 12px 18px; }
 .field > select { width: 100%; }
 .field input { width: 100%; min-width: 0; }
@@ -1054,7 +1049,6 @@
   .compound-name small { display: inline; padding-left: 7px; }
   #water-warning, #muscle-results, #residue-results, .risk-block-heading { padding-left: 12px; padding-right: 12px; }
   .risk-block { margin-left: 8px; margin-right: 8px; }
-  .result-details { margin-left: 12px; margin-right: 12px; }
 }
 
 /* Water concentrations and reference percentages use separate columns. */
@@ -1064,16 +1058,8 @@
 #water-warning :is(th, td):not(:first-child) { text-align: center; }
 #water-warning td:not(:first-child) { white-space: nowrap; }
 #water-warning td:nth-child(5) { font-weight: 700; color: #18585a; }
-#warning-lines:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-#warning-lines { margin: 0 24px 16px; line-height: 1.6; font-size: 12px; }
-#warning-lines > div { border-left: 3px solid #cf832d; padding-left: 12px; }
-#warning-lines > div + div { border-color: #ba5650; }
-#warning-lines dt { color: #344d60; font-weight: 700; }
-#warning-lines dd { margin: 2px 0 0; color: #53697c; }
-#warning-lines strong { color: #283e4f; }
-#warning-footnote { margin: -2px 24px 16px; font-size: 12px; }
+#warning-lines { margin: 2px 24px 12px; font-size: 11.5px; line-height: 1.5; }
 @media (max-width: 720px) {
-  #warning-lines:not([hidden]) { grid-template-columns: 1fr; }
   #water-warning table, #water-warning tbody { display: block; min-width: 0; }
   #water-warning thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #water-warning tbody { border: 1px solid var(--line); border-radius: 9px; }
@@ -1114,7 +1100,7 @@
   }
 }
 @media (max-width: 520px) {
-  #warning-lines, #warning-footnote { margin-left: 12px; margin-right: 12px; }
+  #warning-lines { margin-left: 12px; margin-right: 12px; }
 }
 
 /* Dietary exposure and interpretation of the hazard quotient. */

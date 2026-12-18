@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>养殖鱼新污染物健康风险与残留预警</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23176f6a'/%3E%3Cpath d='M12 34c12-16 28-16 40 0-12 16-28 16-40 0Zm31 0 9-9v18l-9-9Z' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='31' r='2.5' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/screen.css?v=results3">
+  <link rel="stylesheet" href="/static/screen.css?v=results4">
 </head>
 <body>
   <main class="page">
@@ -338,17 +338,7 @@
           <p id="warning-basis"></p>
         </header>
         <div id="water-warning"></div>
-        <dl id="warning-lines" hidden>
-          <div>
-            <dt>0.1 提前预警线</dt>
-            <dd>预测值首次达到参考值 <strong>10%</strong> 时的水体浓度。</dd>
-          </div>
-          <div>
-            <dt>1.0 筛查线</dt>
-            <dd>预测值首次达到参考值 <strong>100%</strong> 时的水体浓度。</dd>
-          </div>
-        </dl>
-        <p id="warning-footnote" class="result-note" hidden></p>
+        <p id="warning-lines" class="result-note" hidden>0.1 线和 1.0 线分别对应预测值首次达到参考值 10% 和 100% 时的水体浓度。<span id="warning-footnote" hidden></span></p>
       </section>
       <section id="prediction-block" class="risk-block">
         <header class="risk-block-heading"><h2 id="prediction-heading">风险评估</h2><p>肌肉浓度、膳食暴露与适用的残留限量筛查</p></header>
@@ -378,11 +368,6 @@
           </div>
         </section>
         <section id="residue-results" hidden><h3>PFAS 可食肌肉残留筛查</h3><div id="residue-output"></div></section>
-        <details id="coverage-details" class="result-details">
-          <summary>模型和训练覆盖详情</summary>
-          <div id="coverage-output"></div>
-          <ul id="coverage-notes" class="result-note" hidden></ul>
-        </details>
       </section>
     </section>
     <p class="footer">养殖鱼新污染物风险科研筛查系统 · 预测为鱼体湿重浓度，实测为可食肌肉湿重浓度</p>
@@ -556,6 +541,6 @@
   ]
 }
 </script>
-  <script src="/static/screen.js?v=results3" defer></script>
+  <script src="/static/screen.js?v=results4" defer></script>
 </body>
 </html>

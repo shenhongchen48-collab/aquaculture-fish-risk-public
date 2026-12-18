@@ -367,11 +367,6 @@ function levelBadge(level, ratio) {
   return node("span", level || "待补数据", "tag " + style);
 }
 
-function interval(start, stop) {
-  if (!Number.isFinite(start) || !Number.isFinite(stop)) return "—";
-  return formatNumber(start) + " 至 " + formatNumber(stop);
-}
-
 function detailText(row) {
   return [row.note, row.scope].filter(Boolean).join("　") || "—";
 }
@@ -406,9 +401,9 @@ function renderResults(raw, payload) {
     "本次录入的物质没有适用的水体预警项目。");
   byId("warning-lines").hidden = !waterWarnings.length;
   const hints = [];
-  if (waterWarnings.some(row => row.members.length > 1)) hints.push("组合按当前组分比例计算，表中显示水体总浓度。");
+  if (waterWarnings.some(row => row.members.length > 1)) hints.push("组合按当前配比计算，显示水体总浓度。");
   if (waterWarnings.some(row => [row.water_total, row.threshold_01, row.threshold_1, row.ratio].some(v => v == null))) {
-    hints.push("“—”表示当前条件下无法确定该值。");
+    hints.push("“—”表示无法确定。");
   }
   byId("warning-footnote").textContent = hints.join("");
   byId("warning-footnote").hidden = !hints.length;
@@ -424,6 +419,11 @@ function renderResults(raw, payload) {
       formatNumber(row.reference) + " " + row.unit + (row.source ? "（" + row.source + "）" : ""),
       formatHQ(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
     "所选参考标准未覆盖已填写的物质。");
+  for (const message of result.messages) {
+    if (message.includes("单项参考值")) {
+      byId("assessment-output").append(node("p", message, "result-note"));
+    }
+  }
   byId("hq-guide").hidden = !result.assessments.length;
   const explanations = [];
   if (result.assessments.some(row => row.id === "PFAS4")) {
@@ -444,21 +444,6 @@ function renderResults(raw, payload) {
     const cfg = residueConfig.categories[result.residue_category];
     byId("residue-output").append(node("p", [cfg?.label, residueConfig.reference_version, residueConfig.scope].filter(Boolean).join("　"), "result-note"));
   }
-  buildTable(byId("coverage-output"),
-    ["物质", "BAF（L/kg）", "全部训练水浓度（ng/L）", "淡水训练水浓度（ng/L）", "该物质训练记录", "该鱼种 × 物质训练记录", "适用范围"],
-    result.rows.map(row => [row.id, formatNumber(row.baf), interval(row.training_min, row.training_max),
-      interval(row.freshwater_min, row.freshwater_max), formatNumber(row.chemical_n), formatNumber(row.pair_n), row.coverage]), "");
-  byId("coverage-details").open = false;
-  const notes = byId("coverage-notes");
-  notes.replaceChildren();
-  for (const message of result.messages) {
-    if (message.includes("单项参考值")) {
-      byId("assessment-output").append(node("p", message, "result-note"));
-    } else {
-      notes.append(node("li", message));
-    }
-  }
-  notes.hidden = !notes.childElementCount;
 }
 
 function idWasOverridden(mapping, id) {
