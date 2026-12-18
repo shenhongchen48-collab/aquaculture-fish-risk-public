@@ -191,27 +191,10 @@ function checkComposition() {
 
 function refreshFish() {
   const example = inputOptions.fishExamples[fishSelect.value];
-  const note = byId("fish-note");
-  note.hidden = !example;
-  note.replaceChildren();
-  for (const item of catalog.optional_inputs) {
-    if (item.section !== "traits") continue;
-    const value = example ? example[item.id] ?? catalog.trait_defaults[item.id] : null;
-    byId("param-" + item.id).value = value ?? "";
+  for (const { id, section } of catalog.optional_inputs) {
+    if (section === "traits") byId("param-" + id).value = example?.[id] ?? "";
   }
   checkComposition();
-  if (example) {
-    note.append(example.lengthWeight ? "体重示例参考" : "规格示例取自", sourceLink(example.source, example.url), "。");
-    if (example.totalLength) note.append("鱼体长度为全长。");
-    if (example.lengthWeight) {
-      const lw = example.lengthWeight;
-      const link = sourceLink("FishBase 体长与体重关系", "https://www.fishbase.se/manual/English/fishbasethe_length_weight_table.htm");
-      link.title = "FishBase 26.06 · POPLW " + lw.record + " · Ref. " + lw.ref + " · W (g) = " + lw.a + " × L (cm)^" + lw.b;
-      note.append("全长按", link, "估算。");
-    }
-    note.append("成分示例取自", sourceLink(example.compositionSource, example.compositionUrl), "。");
-    if (example.proxy) note.append(example.proxy);
-  }
   refreshResidue();
 }
 
