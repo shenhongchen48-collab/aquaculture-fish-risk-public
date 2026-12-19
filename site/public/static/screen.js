@@ -366,7 +366,6 @@ function thresholdCell(row, field, line) {
   if (!Number.isFinite(x)) return "—";
   const value = node("span", Number(x.toPrecision(6)));
   const extrapolated = row.extrapolated?.includes(line);
-  if (extrapolated) value.append(node("sup", "*"));
   value.title = x + " ng/L" + (extrapolated ? "（超出淡水训练范围）" : "");
   return value;
 }
