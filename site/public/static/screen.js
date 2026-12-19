@@ -397,9 +397,11 @@ function renderResults(raw, payload) {
   byId("warning-block").hidden = !byId("show-warning").checked;
   byId("prediction-block").hidden = !byId("show-prediction").checked;
   const basis = [];
-  if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项比较预测摄入量与健康参考值");
-  if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项比较预测肌肉浓度与残留限量");
-  byId("warning-basis").textContent = basis.length ? basis.join("，") + "。100% 表示达到相应参考值。" : "";
+  if (waterWarnings.some(row => row.kind === "health")) basis.push("膳食项分别对应 HQ = 0.1 和 HQ = 1");
+  if (waterWarnings.some(row => row.kind === "residue")) basis.push("残留项分别对应肌肉残留限量的 10% 和 100%");
+  byId("warning-basis").textContent = basis.length
+    ? "将输入的水体浓度与模型反推的提前预警线和筛查线进行比较。" + basis.join("，") + "。"
+    : "";
   byId("warning-basis").hidden = !basis.length;
   buildTable(byId("water-warning"),
     ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "预测值 ÷ 参考值", "预警状态"],
@@ -410,14 +412,10 @@ function renderResults(raw, payload) {
     ]),
     "本次录入的物质没有适用的水体预警项目。");
   byId("warning-lines").hidden = !waterWarnings.length;
-  const hints = [];
-  if (waterWarnings.some(row => row.extrapolated?.length)) hints.push("* 为模型外推值。");
-  if (waterWarnings.some(row => row.members.length > 1 && row.threshold_01 != null)) hints.push("组合按当前配比计算，显示水体总浓度。");
-  if (waterWarnings.some(row => [row.water_total, row.threshold_01, row.threshold_1, row.ratio].some(v => v == null))) {
-    hints.push("“—”表示无法确定。");
-  }
-  byId("warning-footnote").textContent = hints.join("");
-  byId("warning-footnote").hidden = !hints.length;
+  const hasUnknown = waterWarnings.some(row =>
+    [row.water_total, row.threshold_01, row.threshold_1, row.ratio].some(v => v == null));
+  byId("warning-footnote").textContent = hasUnknown ? "“—”表示无法确定。" : "";
+  byId("warning-footnote").hidden = !hasUnknown;
 
   buildTable(byId("concentration-output"),
     ["物质", "水体（ng/L）", "预测鱼体（ng/g 湿重）", "实测肌肉（ng/g 湿重）", "评价所用（ng/g）", "浓度来源", "EDI\n［ng/(kg 体重·日)］"],
