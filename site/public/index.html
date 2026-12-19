@@ -338,7 +338,7 @@
           <p id="warning-basis"></p>
         </header>
         <div id="water-warning"></div>
-        <p id="warning-lines" class="result-note" hidden>0.1 线和 1.0 线分别对应预测值首次达到或超过参考值 10% 和 100% 时的水体浓度。<span id="warning-footnote" hidden></span></p>
+        <p id="warning-lines" class="result-note" hidden>0.1 线和 1.0 线分别对应预测值首次达到或超过参考值 10% 和 100% 时的水体浓度。“风险超标率”指本次预测值占参考值的百分比。<span id="warning-footnote" hidden></span></p>
       </section>
       <section id="prediction-block" class="risk-block">
         <header class="risk-block-heading"><h2 id="prediction-heading">风险评估<small>（预测人体膳食暴露风险）</small></h2><p>根据鱼体污染物浓度、每日食鱼量和体重估算膳食摄入量，再与相应的健康参考值比较。</p></header>
@@ -349,7 +349,7 @@
           <h3>膳食健康风险</h3>
           <div id="assessment-output"></div>
           <p id="hq-guide" class="result-note" hidden>
-            HQ（危害商）= 摄入量 ÷ 同期健康参考值。<span id="hq-basis"></span><span class="hq-range">HQ &lt; 1</span> 表示低于参考值，非致癌风险通常较低。<span class="hq-range">HQ = 1</span> 表示达到参考值。<span class="hq-range">HQ &gt; 1</span> 表示超过参考值，需进一步评估，不代表一定会损害健康。本站在 <span class="hq-range">0.1 &lt; HQ ≤ 1</span> 时提示“提前预警”。
+            HQ（危害商）= 摄入量 ÷ 健康参考值。<span id="hq-basis"></span><span class="hq-range">HQ &lt; 1</span> 表示低于参考值，风险通常较低。<span class="hq-range">HQ = 1</span> 表示达到参考值。<span class="hq-range">HQ &gt; 1</span> 表示超过参考值。
           </p>
         </section>
         <section id="residue-results" hidden><h3>PFAS 可食肌肉残留筛查</h3><div id="residue-output"></div></section>
@@ -526,6 +526,6 @@
   ]
 }
 </script>
-  <script src="/static/screen.js?v=assessment2" defer></script>
+  <script src="/static/screen.js?v=results6" defer></script>
 </body>
 </html>

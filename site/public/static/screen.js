@@ -376,10 +376,6 @@ function levelBadge(level, ratio) {
   return node("span", level || "待补数据", "tag " + style);
 }
 
-function detailText(row) {
-  return [row.note, row.scope].filter(Boolean).join("　") || "—";
-}
-
 function renderResults(raw, payload) {
   // Filter only after prediction. A zero typed by the user is a reported value.
   const rows = raw.rows.filter(row => !row.zero_filled);
@@ -403,7 +399,7 @@ function renderResults(raw, payload) {
     : "";
   byId("warning-basis").hidden = !basis.length;
   buildTable(byId("water-warning"),
-    ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "预测值 ÷ 参考值", "预警状态"],
+    ["评价对象", "输入水浓度\n（ng/L）", "0.1 提前预警线\n（ng/L）", "1.0 筛查线\n（ng/L）", "风险超标率", "预警状态"],
     waterWarnings.map(row => [
       row.kind === "residue" ? row.label : row.label + " · 膳食",
       formatNumber(row.water_total), thresholdCell(row, "threshold_01", "0.1"), thresholdCell(row, "threshold_1", "1.0"),
@@ -422,10 +418,10 @@ function renderResults(raw, payload) {
       node("span", row.source, "tag " + (row.measured != null ? "tag-measured" : "tag-model")), formatNumber(row.edi)]),
     "暂无可报告的浓度。");
   buildTable(byId("assessment-output"),
-    ["评价对象", "EDI\n［ng/(kg 体重·日)］", "健康参考值及单位", "HQ", "筛查结果", "说明"],
+    ["评价对象", "EDI\n［ng/(kg 体重·日)］", "健康参考值及来源", "HQ", "筛查结果"],
     result.assessments.map(row => [row.label, formatNumber(row.edi),
       formatNumber(row.reference) + " " + row.unit + (row.source ? "（" + row.source + "）" : ""),
-      formatHQ(row.hq), levelBadge(row.level, row.hq), detailText(row)]),
+      formatHQ(row.hq), levelBadge(row.level, row.hq)]),
     "所选参考标准未覆盖已填写的物质。");
   for (const message of result.messages) {
     if (message.includes("单项参考值")) {
