@@ -956,7 +956,19 @@
     .risk-block { margin: 20px 16px; border: 1px solid #cbdedb; border-radius: 14px; overflow: hidden; background: #fff; }
     .risk-block + .risk-block { margin-top: 32px; }
     .risk-block-heading { padding: 20px 24px; background: #edf6f4; border-bottom: 1px solid #cbdedb; }
-    .risk-block-heading h2 { margin: 0; font-size: 22px; color: #176f6a; }
+    .risk-block-heading h2 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      row-gap: 3px;
+      margin: 0;
+      font-size: 22px;
+      color: #176f6a;
+    }
+    .risk-block-heading h2 small { font-size: 14px; font-weight: 500; line-height: 1.5; }
+    @media (max-width: 520px) {
+      .risk-block-heading h2 small { flex-basis: 100%; font-size: 12px; }
+    }
     .risk-block-heading p { margin: 6px 0 0; color: #526b69; }
     #prediction-heading { color: #335c83; }
     #muscle-results { padding-top: 20px; }
